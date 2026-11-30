@@ -11,7 +11,7 @@ async function modAgent(action, id){
   if (!LABEL) return 'no-button';
   const rows = [...document.querySelectorAll('.chat-line__message, [data-index]')].reverse();
   const idOf = el => {
-    for (const node of [el, el.querySelector('.group')].filter(Boolean)){
+    for (const node of [el, el.querySelector('.group, [class~="group/message"]')].filter(Boolean)){
       const k = Object.keys(node).find(x => x.startsWith('__reactFiber'));
       for (let f = k && node[k], i = 0; f && i < 8; f = f.return, i++){ const m = (f.memoizedProps || {}).message; if (m && m.id) return m.id; }
     }
@@ -19,7 +19,7 @@ async function modAgent(action, id){
   };
   const row = rows.find(el => idOf(el) === id);
   if (!row) return 'no-line';
-  const hover = row.querySelector('.group') || row;
+  const hover = row.querySelector('.group, [class~="group/message"]') || row;
   ['mouseover', 'mouseenter'].forEach(t => hover.dispatchEvent(new MouseEvent(t, { bubbles: true })));
   await new Promise(r => setTimeout(r, 150));
   const b = [...row.querySelectorAll('button')].find(x => LABEL.test((x.getAttribute('aria-label') || '').trim()));

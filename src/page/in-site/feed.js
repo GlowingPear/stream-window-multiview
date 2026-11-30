@@ -67,9 +67,9 @@ async function pinAgent(site, pins, nameAs){
 // or unreadable)
 async function shownAgent(site, shown, nameAs, wait = 8000){
   const name = nameAs || (location.pathname.match(/\/popout\/([^/]+)/) || [])[1];   // (nameAs: the tests')
-  // the data a line was drawn from: its React props (on the line or its .group), a few levels up
+  // the data a line was drawn from: its React props (on the line or its .group: group/message, Kick since November 2026), a few levels up
   const propsOf = (el, key) => {
-    for (const node of [el, el.querySelector('.group')].filter(Boolean)){
+    for (const node of [el, el.querySelector('.group, [class~="group/message"]')].filter(Boolean)){
       const k = Object.keys(node).find(x => x.startsWith('__reactFiber'));
       for (let f = k && node[k], i = 0; f && i < 8; f = f.return, i++){ const m = (f.memoizedProps || {})[key]; if (m && m.id) return m; }
     }
@@ -114,7 +114,7 @@ function lineProbe(html){
   // its message's id (as messageHtml finds it): a line drawn late, of a message already read, is no sign of trouble
   if (last && last.id) out.id = last.id;
   else if (last && last.dataset.messageId) out.id = last.dataset.messageId;   // (Rumble's line says it)
-  else for (const node of last ? [last, last.querySelector('.group')].filter(Boolean) : []){
+  else for (const node of last ? [last, last.querySelector('.group, [class~="group/message"]')].filter(Boolean) : []){
     const k = Object.keys(node).find(x => x.startsWith('__reactFiber'));
     for (let f = k && node[k], i = 0; f && i < 6 && !out.id; f = f.return, i++){ const p = f.memoizedProps || {}, m = p.message || p.notice || p.msg; if (m && m.id) out.id = String(m.id); }
     if (out.id) break;
@@ -137,7 +137,7 @@ function messageHtml(id, why){
   const idOf = el => {
     if (el.id && el.id === id) return id;
     if (el.dataset && el.dataset.messageId) return el.dataset.messageId;
-    for (const node of [el, el.querySelector('.group')].filter(Boolean)){   // (Kick's row has props of its own too)
+    for (const node of [el, el.querySelector('.group, [class~="group/message"]')].filter(Boolean)){   // (Kick's row has props of its own too)
       const k = Object.keys(node).find(x => x.startsWith('__reactFiber'));
       for (let f = k && node[k], i = 0; f && i < 6; f = f.return, i++){ const p = f.memoizedProps || {}, m = p.message || p.notice || p.msg; if (m && m.id) return m.id; }
     }
@@ -155,7 +155,7 @@ function profileAgent(id){
   const rows = document.querySelectorAll('.chat-line__message, [data-index], yt-live-chat-text-message-renderer');
   const idOf = el => {
     if (el.id && el.id === id) return id;
-    for (const node of [el, el.querySelector('.group')].filter(Boolean)){
+    for (const node of [el, el.querySelector('.group, [class~="group/message"]')].filter(Boolean)){
       const k = Object.keys(node).find(x => x.startsWith('__reactFiber'));
       for (let f = k && node[k], i = 0; f && i < 6; f = f.return, i++){ const m = (f.memoizedProps || {}).message; if (m && m.id) return m.id; }
     }

@@ -6,8 +6,9 @@ const assert = require('node:assert/strict');
 const { setup } = require('../app');
 const { openApp } = setup();
 
-// lines like the sites': Twitch's (.chat-line__message), Kick's ([data-index] .group, its hover buttons), YouTube's (id)
-const addLines = page => page.evaluate(() => {
+// lines like the sites': Twitch's (.chat-line__message), Kick's ([data-index] .group, its hover buttons; group: its
+// class, group/message since November 2026), YouTube's (id)
+const addLines = (page, group = 'group') => page.evaluate(group => {
   document.getElementById('fd-wrap')?.remove();
   window.__clicks = [];
   const wrap = document.createElement('div'); wrap.id = 'fd-wrap';
@@ -19,7 +20,7 @@ const addLines = page => page.evaluate(() => {
   tw.append(...icons(), twName);
   const tw2 = document.createElement('div'); tw2.className = 'chat-line__message'; props(tw2, 'tw2'); tw2.append(...icons());   // (its name not where it's looked for)
   const kick = document.createElement('div'); kick.setAttribute('data-index', '1'); kick['__reactFiber$t'] = { memoizedProps: { style: {} } };   // (Kick's row has props of its own)
-  const g = document.createElement('div'); g.className = 'group'; props(g, 'k1');
+  const g = document.createElement('div'); g.className = group + ' relative px-2'; props(g, 'k1');
   const quote = document.createElement('button'); quote.setAttribute('aria-label', 'Reply'); quote.onclick = () => window.__clicks.push('quote');
   const rep = document.createElement('button'); rep.setAttribute('aria-label', 'Reply'); rep.innerHTML = '<svg data-ds-icon="ArrowCurveLeft"></svg>'; rep.onclick = () => window.__clicks.push('reply');
   g.addEventListener('mouseover', () => { if (!g.contains(rep)) g.append(rep); });   // (the hover bar shows on hover)
@@ -28,7 +29,7 @@ const addLines = page => page.evaluate(() => {
   const yt = document.createElement('yt-live-chat-text-message-renderer'); yt.id = 'yt1';
   const ytName = document.createElement('span'); ytName.id = 'author-name'; ytName.onclick = () => window.__clicks.push('yt-name'); yt.append(ytName);
   wrap.append(tw, tw2, kick, yt); document.body.append(wrap);
-});
+}, group);
 
 test('Copy message HTML (developer tools): the line with that id, by React props or its own id; another id isn\'t found', async t => {
   const page = await openApp(t);
@@ -71,6 +72,19 @@ test('a name: the site\'s own name on that line is clicked (its card), never a m
   assert.equal(await page.evaluate(() => window.profileAgent('tw2')), false);
   assert.equal(await page.evaluate(() => window.profileAgent('gone')), false);
   assert.deepEqual(await page.evaluate(() => window.__clicks), ['tw-name', 'k-name', 'yt-name'], 'nothing else pressed');
+});
+
+test('Kick\'s newer markup (its line\'s group/message, November 2026): its message found by id, replied to, its name and its Delete pressed', async t => {
+  const page = await openApp(t);
+  await addLines(page, 'group/message');
+  assert.match(await page.evaluate(() => window.messageHtml('k1')), /^<div data-index="1">/);
+  await page.evaluate(() => document.querySelector('#fd-wrap yt-live-chat-text-message-renderer').remove());
+  assert.equal(await page.evaluate(() => window.lineProbe().id), 'k1');
+  assert.equal(await page.evaluate(() => window.replyAgent('k1')), true);
+  assert.equal(await page.evaluate(() => window.profileAgent('k1')), true);
+  await page.evaluate(() => { const b = document.createElement('button'); b.setAttribute('aria-label', 'Delete'); b.onclick = () => window.__clicks.push('delete'); document.querySelector('#fd-wrap [data-index] div').append(b); });
+  assert.equal(await page.evaluate(() => window.modAgent('delete', 'k1')), 'done');
+  assert.deepEqual(await page.evaluate(() => window.__clicks), ['reply', 'k-name', 'delete']);
 });
 
 test('mod actions on a message: only the site\'s buttons labelled Delete or Pin are pressed; a line that\'s gone, or no such button: says so', async t => {

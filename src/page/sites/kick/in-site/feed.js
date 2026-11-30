@@ -88,12 +88,12 @@ function kickIconsAgent(known){
 // next goes as a reply. -> whether it did
 async function replyAgent(id){
   const find = () => [...document.querySelectorAll('[data-index]')].reverse().find(el => {
-    const k = Object.keys(el.querySelector('.group') || el).find(x => x.startsWith('__reactFiber'));
-    for (let f = k && (el.querySelector('.group') || el)[k], i = 0; f && i < 8; f = f.return, i++){ const m = (f.memoizedProps || {}).message; if (m && m.id) return m.id === id; }
+    const k = Object.keys(el.querySelector('.group, [class~="group/message"]') || el).find(x => x.startsWith('__reactFiber'));
+    for (let f = k && (el.querySelector('.group, [class~="group/message"]') || el)[k], i = 0; f && i < 8; f = f.return, i++){ const m = (f.memoizedProps || {}).message; if (m && m.id) return m.id === id; }
     return false;
   });
   const row = find(); if (!row) return false;
-  (row.querySelector('.group') || row).dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+  (row.querySelector('.group, [class~="group/message"]') || row).dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
   await new Promise(r => setTimeout(r, 120));
   // the hover bar's Reply (its arrow icon), not the line's other buttons called Reply
   const all = [...row.querySelectorAll('button')].filter(x => /^reply$/i.test(x.getAttribute('aria-label') || ''));

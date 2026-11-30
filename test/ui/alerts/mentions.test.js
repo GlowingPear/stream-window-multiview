@@ -404,6 +404,22 @@ test('Kick: text added to a message after it shows (not in its actions) is not a
   assert.deepEqual((await take()).m.map(m => [m.sender, m.body]), [['nightowl', 'hi @mod_me again']]);
 });
 
+test('Kick\'s newer hover bar (group-hover/message:flex, November 2026): a text button showing in it is not part of the message, so no new alert', async t => {
+  const page = await openApp(t);
+  const row = (i, name, body) => kickBarRow(i, name, body).replace('group-hover:flex', 'betterhover:group-hover/message:flex');
+  await page.evaluate(h => { const c = document.createElement('div'); c.id = 'chat'; c.innerHTML = h; document.body.append(c); window.mentionAgent(); }, row(1, 'regular', 'hello'));
+  await page.evaluate(() => { window.__kmvMention.setMe('mod_me', []); window.__kmvMention.setWatch(true); });
+  await page.waitForTimeout(2800);
+  const take = () => page.evaluate(() => window.__kmvMention.take());
+  await page.evaluate(h => document.getElementById('chat').insertAdjacentHTML('beforeend', h), row(2, 'nightowl', 'hi @mod_me'));
+  assert.deepEqual((await take()).m.map(m => [m.sender, m.body]), [['nightowl', 'hi @mod_me']]);
+  await page.evaluate(() => { const b = document.querySelector('#chat [data-index="2"] [class*="group-hover/message:flex"]'); b.insertAdjacentHTML('afterbegin', '<button>SO</button>'); b.style.display = 'flex'; });
+  assert.match(await page.$eval('#chat', e => e.innerText), /\nSO(\n|$)/, '(its actions show)');
+  const q = await take();
+  assert.deepEqual(q.m, [], 'no new alert');
+  assert.deepEqual(q.l, [], 'and nothing new for the spam check');
+});
+
 // Kick's chat as it really is (kick-rows.js, saved from a Kick chat): each message is read by its parts (the name,
 // the message, a reply's quote), not by its text, which an emote splits into lines and where a quote ends right
 // against the sender's name.
