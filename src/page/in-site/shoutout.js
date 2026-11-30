@@ -43,7 +43,7 @@ function shoutAgent(on, look, bots){
 
   // The data the site drew a line from: its React props (on the line or the element it wraps), a few levels up
   const propsOf = (el, key) => {
-    for (const node of [el, el.querySelector('.group'), el.firstElementChild].filter(Boolean)){
+    for (const node of [el, el.querySelector('.group, [class~="group/message"]'), el.firstElementChild].filter(Boolean)){
       const k = Object.keys(node).find(x => x.startsWith('__reactFiber'));
       for (let f = k && node[k], i = 0; f && i < 10; f = f.return, i++){ const m = (f.memoizedProps || {})[key]; if (m && typeof m === 'object') return m; }
     }
@@ -75,14 +75,19 @@ function shoutAgent(on, look, bots){
     return null;   // (a bot's line about no one it can read: no button, as the extension did)
   }
   const press = p => console.log('__kmv:shoutout ' + JSON.stringify(p));
-  // like: one of the site's own buttons in that hover bar: ours takes its look (its classes, so its size, colour and
-  // hover; an icon the size of its icon), so it looks like one of theirs. Without one: a look of its own.
+  // like: one of the site's own buttons in that hover bar: ours takes its look (its classes and attributes, as Kick
+  // styles its buttons by data-* attributes, so its size, colour and hover; the elements its icon sits in, and an icon
+  // the size of its icon), so it looks like one of theirs. Without one: a look of its own.
+  const OWN = ['id', 'aria-describedby', 'aria-controls', 'aria-expanded', 'aria-haspopup', 'aria-pressed', 'data-state', 'disabled'];
+  const copy = el => { const c = el.cloneNode(false); OWN.forEach(a => c.removeAttribute(a)); return c; };   // (none of its handlers)
   function button(p, like){
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = like ? `${like.className} kmv-so-b kmv-so-like` : 'kmv-so-b'; b.setAttribute('data-kmv-so', '');
+    const b = like ? copy(like) : document.createElement('button');
+    b.type = 'button'; b.className = like ? `${like.className} kmv-so-b kmv-so-like`.trim() : 'kmv-so-b'; b.setAttribute('data-kmv-so', '');
     b.title = `Shout out ${p.name}${p.from ? ` (from ${p.from}'s message)` : ''} (Stream Multiview)`; b.setAttribute('aria-label', `Shout out ${p.name}`);
-    b.innerHTML = MEGA;
     const theirs = like && like.querySelector('svg'), r = theirs && theirs.getBoundingClientRect();
+    const around = [];
+    for (let e = theirs && theirs.parentElement; e && e !== like; e = e.parentElement) around.unshift(e);
+    around.reduce((into, e) => into.appendChild(copy(e)), b).innerHTML = MEGA;
     if (r && r.width){ const svg = b.querySelector('svg'); svg.setAttribute('width', String(Math.round(r.width))); svg.setAttribute('height', String(Math.round(r.height))); }
     b.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); b.blur(); if (S.on) press(whoFor(b) || p); }, true);   // (blur: a click doesn't keep it showing)
     return b;

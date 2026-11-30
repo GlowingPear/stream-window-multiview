@@ -59,7 +59,7 @@ test('how the send script types and sends on each site: its chat box, its button
 
 test('shoutouts\' look for the script in a chat page: the site\'s page part with its id; none on YouTube', () => {
   const k = m.shoutPage('kick'), t = m.shoutPage('twitch');
-  assert.deepEqual([k.site, k.line, k.bar, k.namesDiffer, typeof k.sender], ['kick', '[data-index]', 'div[class*="group-hover:flex"]', true, 'function']);
+  assert.deepEqual([k.site, k.line, k.bar, k.namesDiffer, typeof k.sender], ['kick', '[data-index]', 'div[class*="group-hover:flex"], div[class*="group-hover/message:flex"]', true, 'function']);
   assert.deepEqual([t.site, t.line, t.bar, t.namesDiffer, typeof t.sender], ['twitch', '.chat-line__message, .user-notice-line', '.chat-line__icons', false, 'function']);
   assert.equal(m.shoutPage('youtube'), null);
   assert.equal(m.modesJs('kick').startsWith('(async function modesAgent(site, modes, nameAs, wait = 8000){'), true);

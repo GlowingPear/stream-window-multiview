@@ -22,7 +22,8 @@ const kickShoutouts = {
   command: null,
   page: {
     line: '[data-index]',                       // a message's line
-    bar: 'div[class*="group-hover:flex"]',      // its hover bar
+    // its hover bar (group-hover:flex; since November 2026 group-hover/message:flex)
+    bar: 'div[class*="group-hover:flex"], div[class*="group-hover/message:flex"]',
     // its special messages, drawn as cards of their own without a hover bar: a reward redeemed (or a highlighted
     // message), Kicks sent
     special: ['div[class*="border-l-4"]', 'div[class*="border-[#42474D]"]'],

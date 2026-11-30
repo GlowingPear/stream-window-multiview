@@ -16,6 +16,12 @@ const KICK = (i, name, slug, text, { bar = true, data = true } = {}) => ({ html:
 const RAIDED = (i, name, n) => ({ html: `<div data-index="${i}"><div class="relative px-2"><div class="w-full rounded bg-surface-bg-highest px-2">`
   + `<span class="text-neutral pr-1 font-semibold" style="display: var(--chatroom-timestamps-display);">02:43 AM</span><svg data-ds-icon="Relocate" width="16" height="16"></svg>`
   + `<span class="text-surface-fg-subtle"><span aria-hidden="true" class="cursor-pointer font-bold">${name}</span> has raided with <span class="font-bold">${n}</span> viewers.</span></div></div></div>` });
+// Kick's newer markup (November 2026): the line's group/message, its hover bar group-hover/message:flex, its buttons
+// styled by data-* attributes with the icon in an adornment span (as its chat draws them, its icons left out)
+const KBTN = label => `<button data-scope="button" data-part="root" aria-label="${label}" type="button" data-slot="button" data-variant="default" data-size="sm" data-icon-only="true" data-state="closed"><span data-scope="button" data-part="adornment" aria-hidden="true"><svg width="16" height="16" style="display:block"></svg></span></button>`;
+const KICK_NOW = (i, name, slug, text) => ({ html: `<div data-index="${i}" class="absolute inset-x-0 top-0"><div class="group/message relative px-2"><div><div><button class="inline font-bold truncate" data-prevent-expand="true">${name}</button></div><span aria-hidden="true">:&nbsp;</span><span class="font-normal">${text}</span></div>`
+  + `<div class="first-of absolute right-0 bottom-0 hidden items-center betterhover:group-hover/message:flex">${KBTN('Reply')}<div class="h-[18px] w-px"></div>${KBTN('Pin')}<div class="h-[18px] w-px"></div>${KBTN('Delete')}</div></div></div>`,
+  data: { i, message: { id: 'm' + i, created_at: new Date().toISOString(), sender: { username: name, slug } } } });
 async function page(t, rows, site = 'kick'){
   const p = await openApp(t, { width: 520, height: 640 });
   const logs = [];
@@ -26,7 +32,7 @@ async function page(t, rows, site = 'kick'){
     c.innerHTML = rows.map(r => r.html).join(''); document.body.append(c);
     rows.forEach(r => {
       if (!r.data) return;
-      const el = document.querySelector(site === 'kick' ? `[data-index="${r.data.i}"] .group` : `.chat-line__message[data-i="${r.data.i}"]`);
+      const el = document.querySelector(site === 'kick' ? `[data-index="${r.data.i}"] > div` : `.chat-line__message[data-i="${r.data.i}"]`);
       el['__reactFiber$t'] = { memoizedProps: {}, return: { memoizedProps: { message: r.data.message } } };
     });
     window.messageAgent();
@@ -77,6 +83,20 @@ test('Kick: the button first in a message\'s hover bar; a press says who, by the
   await p.evaluate(() => window.shoutAgent(true));
   await p.hover('[data-index="1"]');
   assert.equal(await p.locator('[data-index="1"] .kmv-so-b').count(), 1);
+});
+
+test('Kick\'s newer markup (November 2026): the button first in its hover bar, looking like its buttons (their data-* attributes, the span around the icon), not a bar of its own', async t => {
+  const p = await page(t, [KICK_NOW(1, 'Pixel_Fox', 'pixel-fox', 'hello there')]);
+  await p.hover('[data-index="1"]');
+  const bar = '[data-index="1"] [class*="group-hover/message:flex"]';
+  assert.deepEqual(await p.$$eval(`${bar} button`, l => l.map(b => b.getAttribute('aria-label'))), ['Shout out Pixel_Fox', 'Reply', 'Pin', 'Delete'], 'first in its hover bar');
+  assert.equal(await p.locator('.kmv-so-own').count(), 0, 'not a bar of its own (Kick\'s would cover it)');
+  assert.deepEqual(await p.$eval(`${bar} .kmv-so-b`, b => [b.className, b.dataset.scope, b.dataset.variant, b.dataset.size, b.dataset.iconOnly, b.hasAttribute('data-state'), b.type,
+    !!b.querySelector(':scope > span[data-part="adornment"] > svg'), b.querySelector('svg').getAttribute('width')]),
+  ['kmv-so-b kmv-so-like', 'button', 'default', 'sm', 'true', false, 'button', true, '16'], 'its look: their attributes (not their state), its icon in their span, their icon\'s size');
+  await p.click(`${bar} .kmv-so-b`);
+  await p.waitForTimeout(100);
+  assert.deepEqual(p.logs, [{ site: 'kick', login: 'pixel-fox', name: 'Pixel_Fox', named: false }], 'its address, from the line\'s data');
 });
 
 test('Kick: its own raid line ("… has raided with 5 viewers."): a pill after its words, for the raider by their name; the right-click menu too', async t => {
