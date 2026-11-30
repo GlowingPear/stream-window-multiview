@@ -71,7 +71,7 @@ function mentionAgent(hosts){
   }
   // A Kick message's actions (Reply, Pin), which only show while the pointer is over it. Kick's own are icons, but
   // an extension can add one with text ("SO"): never part of the message.
-  const BAR = '[class*="group-hover:flex"]';
+  const BAR = '[class*="group-hover:flex"], [class*="group-hover/message:flex"]';   // (group-hover/message: Kick since November 2026)
   // A row's text without its actions: they're hidden for a moment while it's read (nothing is drawn in between).
   function rowText(row){
     const bars = [...row.querySelectorAll(BAR)].filter(b => b.querySelector('button') && (!b.checkVisibility || b.checkVisibility()));
@@ -353,10 +353,10 @@ function mentionAgent(hosts){
   // A message's line by the site's id for it (as the feed brings it): Kick's and Twitch's in the line's React props,
   // YouTube's as the element's id. The biggest element that's still only that message.
   const LINE_SEL = '.chat-line__message, .chat-line__status, [class*="user-notice-line"], [data-index], yt-live-chat-text-message-renderer, yt-live-chat-paid-message-renderer, yt-live-chat-membership-item-renderer';
-  // (Kick's row has props of its own too: the message is in its .group's)
+  // (Kick's row has props of its own too: the message is in its .group's: group/message since November 2026)
   function idOf(el){
     if (el.id) return el.id;
-    for (const node of [el, el.querySelector('.group')].filter(Boolean)){
+    for (const node of [el, el.querySelector('.group, [class~="group/message"]')].filter(Boolean)){
       const k = Object.keys(node).find(x => x.startsWith('__reactFiber'));
       for (let f = k && node[k], i = 0; f && i < 8; f = f.return, i++){ const p = f.memoizedProps || {}, m = p.message || p.notice || p.msg; if (m && m.id) return String(m.id); }
     }
