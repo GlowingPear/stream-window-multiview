@@ -246,6 +246,37 @@ test('many channels with the key: a feed that\'s down, a stream that was live, a
   assert.deepEqual(await a.liveBatch(['yt:@lofi']), { results: [], rest: ['yt:@lofi'] }, 'not used again until the quota resets');
 });
 
+test('many channels with the key: an old copy of a feed, from before the stream it\'s live on, doesn\'t take it offline', async () => {
+  const ch = 'yt:c:UCstaleaaaaaaaaaaaaaaa';
+  const feed = `<feed><yt:channelId>UCstaleaaaaaaaaaaaaaaa</yt:channelId><author><name>Stale</name></author><yt:videoId>oldvideo000</yt:videoId></feed>`;
+  let state = 'live', newer = null;
+  const asked = [];
+  const { a, rec } = youtubeWith({
+    snapshot: { [ch]: { live: true, videoId: 'stream00000', name: 'Stale' } },
+    fetch: url => {
+      asked.push(url);
+      if (url.includes('videos.xml')) return answer({ text: newer ? feed.replace('</author>', `</author><yt:videoId>${newer}</yt:videoId>`) : feed });
+      if (url.includes('videos?part=snippet')) return answer({ json: { items: [
+        { id: 'oldvideo000', snippet: { liveBroadcastContent: 'none', title: 'Old' } },
+        { id: 'stream00000', snippet: { liveBroadcastContent: state, title: 'The stream' }, liveStreamingDetails: { concurrentViewers: '12' } },
+        { id: 'newstream00', snippet: { liveBroadcastContent: 'live', title: 'A new stream' } }] } });
+      return answer({ json: { items: [] } });
+    } });
+  await rec.handlers.main['ytkey:set'](null, KEY);
+  asked.length = 0;
+  const r = await a.liveBatch([ch]);
+  assert.deepEqual(r.rest, []);
+  assert.deepEqual(r.results.map(([c, x]) => [c, x.live, x.videoId, x.title, x.viewers, x.name]), [[ch, true, 'stream00000', 'The stream', 12, 'Stale']], 'still live on the same stream');
+  assert.equal(asked.filter(u => u.includes('videos?part=snippet')).length, 1, 'in the same question as the feed\'s videos');
+  // a newer feed with another live stream: that one
+  newer = 'newstream00';
+  assert.equal((await a.liveBatch([ch])).results[0][1].videoId, 'newstream00');
+  // the stream has ended: offline
+  newer = null; state = 'none';
+  const ended = await a.liveBatch([ch]);
+  assert.deepEqual(ended.results.map(([c, x]) => [c, x.live, x.videoId]), [[ch, false, null]]);
+});
+
 test('signing in: through Firefox (the page shows how), the login\'s cookies, and Google\'s sign-in shown as Firefox', async () => {
   const { a, rec } = youtubeWith();
   a.openLogin();

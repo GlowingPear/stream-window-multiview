@@ -280,7 +280,14 @@ function create(ctx) {
         f.ids.forEach(v => { if (!ytDone.has(v)) ask.add(v); });
       }
       if (answered) ytFeed.ok(); else if (tryFeed && noFeed.length) ytFeed.fail();
-      const prev = noFeed.length ? ctx.live.snapshot() : {};
+      const prev = ctx.live.snapshot();
+      // YouTube sometimes answers with an old copy of a feed, from before the stream it's live on: the stream a channel
+      // was live on is asked about too, so it stays live while it is
+      const wasOn = new Map();
+      for (const [ch, f] of feeds) {
+        const v = prev[ch] && prev[ch].live && prev[ch].videoId;
+        if (v && !f.ids.includes(v) && !ytDone.has(v)) { wasOn.set(ch, v); ask.add(v); }
+      }
       for (const ch of noFeed) {
         const what = ytNoFeed(prev[ch], { allFailing: !answered, down: ytFeed.down() });
         if (what === 'recheck' && !ytDone.has(prev[ch].videoId)) { recheck.set(ch, prev[ch].videoId); ask.add(prev[ch].videoId); }
@@ -309,7 +316,8 @@ function create(ctx) {
         if (ch.startsWith('yt:v:')) { const v = ch.slice(5); results.push(result(ch, vids.has(v) && vids.get(v).state === 'live' ? v : null, null)); continue; }
         const f = feeds.get(ch);
         if (!f) continue;
-        results.push(result(ch, f.ids.find(v => vids.has(v) && vids.get(v).state === 'live'), f));
+        const isLive = v => vids.has(v) && vids.get(v).state === 'live';
+        results.push(result(ch, f.ids.find(isLive) || (isLive(wasOn.get(ch)) ? wasOn.get(ch) : undefined), f));
       }
       return { results, rest };
     } catch (e) {
