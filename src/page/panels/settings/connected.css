@@ -51,3 +51,7 @@
 .am-auto-note b{color:var(--text)}
 .am-auto-ic{flex:none;width:28px;height:28px;border-radius:7px}
 .am-auto-ic:not([src]){visibility:hidden}
+/* Opened by a link (Pear Drops' link guide): the card glows once, so it's clear where to look */
+.ca-card.ca-lit{animation:ca-lit 2.4s ease-out}
+@keyframes ca-lit{0%,30%{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 30%,transparent)}100%{box-shadow:0 0 0 3px transparent}}
+@media (prefers-reduced-motion: reduce){.ca-card.ca-lit{animation-duration:.01s}}

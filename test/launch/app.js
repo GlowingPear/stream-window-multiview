@@ -26,7 +26,7 @@ async function launchApp(opts = {}) {
   const env = { ...process.env, SMV_DEV_DATA: data, SMV_UPDATE_API: 'http://127.0.0.1:9', ELECTRON_ENABLE_LOGGING: '0' };
   delete env.ELECTRON_RUN_AS_NODE;
   let app;
-  try { app = await playwright()._electron.launch({ executablePath: electronPath(), args: ['--no-sandbox', '--use-mock-keychain', ROOT], env, timeout: 60000, hidden: opts.hidden }); }
+  try { app = await playwright()._electron.launch({ executablePath: electronPath(), args: ['--no-sandbox', '--use-mock-keychain', ROOT, ...(opts.args || [])], env, timeout: 60000, hidden: opts.hidden }); }
   catch (e) { return retry(e); }
   const proc = app.process();
   const output = [];                           // the app's last messages, to say why a start failed

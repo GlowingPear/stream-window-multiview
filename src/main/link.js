@@ -11,10 +11,11 @@ const PEAR_DROPS = 'com.streamorchard.peardrops';
 
 // opts: version (this app's), userData and appData (Electron's folders), dev (a developer copy or a test),
 // env, safeStorage (to encrypt the pairing keys, when it can), send(state) (to both windows), activity() (the
-// Activity log has something new), and for the tests timing, log and strict (a message that doesn't fit its
-// schema throws). Async: it asks safeStorage whether it can encrypt before it reads the pairing keys.
-async function createPearLink({ version, userData, appData, dev = false, env = process.env, safeStorage = null, send = () => {}, activity: changed = () => {}, timing, log, strict } = {}) {
-  const { createLink, fileKeyStore, KNOWN_APPS, iconDataUrl, paths } = require('@streamorchard/grapevine');   // (loaded when used)
+// Activity log has something new), opener (Electron's parts for Grapevine's launcher: readShortcut, openPath,
+// openExternal, handlerFor), and for the tests timing, log, strict (a message that doesn't fit its schema
+// throws) and now. Async: it asks safeStorage whether it can encrypt before it reads the pairing keys.
+async function createPearLink({ version, userData, appData, dev = false, env = process.env, safeStorage = null, send = () => {}, activity: changed = () => {}, opener = {}, timing, log, strict, now = Date.now } = {}) {
+  const { createLink, createLauncher, fileKeyStore, KNOWN_APPS, iconDataUrl, isInstalled, paths } = require('@streamorchard/grapevine');   // (loaded when used)
   const { createActivity } = require('./activity');
   const self = KNOWN_APPS.find(a => a.id === grapevine.app);
   const peerApp = KNOWN_APPS.find(a => a.id === PEAR_DROPS);
@@ -27,6 +28,7 @@ async function createPearLink({ version, userData, appData, dev = false, env = p
   let farming = null;          // the last drops.farming.changed from Pear Drops
   let reward = null;           // the last rewards.daily.changed from Pear Drops
   let running = false;
+  const appDataDir = dev ? path.join(userData, 'demo-apps') : appData;
   const link = createLink({
     app: { id: self.id, formerIds: [], slug: self.slug, name: self.name, version, summary: self.summary, homepage: self.homepage, download: self.download, icon: self.icon },
     provides: grapevine.provides,
@@ -34,20 +36,47 @@ async function createPearLink({ version, userData, appData, dev = false, env = p
     allowed: id => id === PEAR_DROPS && on,
     confirmPairing: true,        // a first pairing waits for Allow on the card: another program can't pair as Pear Drops by itself
     keys,
-    appDataDir: dev ? path.join(userData, 'demo-apps') : appData,
+    appDataDir,
     ...(place ? { place } : {}),
     ...(timing ? { timing } : {}),
     ...(log ? { log } : {}),
     ...(strict !== undefined ? { strict } : {})
   });
 
+  // Open Pear Drops (its card's button, while the next step is there): Grapevine's launcher finds it only from what
+  // the system shows (its bundle id on macOS, its shortcut on Windows, its link on Linux), and opens it on its
+  // Connected apps page by its 'connected-apps' link when it handles its links (peardrops://settings/connected-apps/
+  // stream-multiview), or else brings it to the front. A developer copy or a test has a stand-in: "installed" by its folder in demo-apps, and opening
+  // it only notes it (opened), never the real Pear Drops.
+  const opened = [];
+  const launcher = dev
+    ? { find: async () => (isInstalled(peerApp, appDataDir) ? { path: null, links: true } : null),
+        open: async (_app, o) => { opened.push(o); return { ok: true, link: true, text: 'Opened ' + peerApp.name }; } }
+    : createLauncher(opener);
+  let canOpen = null, lookedAt = -Infinity;
+  function lookSoon() {
+    if (now() - lookedAt < 60000) return;
+    lookedAt = now();
+    launcher.find(peerApp).catch(() => null).then(found => { if (!!found !== canOpen) { canOpen = !!found; push(); } });
+  }
+  async function openPearDrops() {
+    const r = await launcher.open(peerApp, { link: 'connected-apps', from: self.slug });
+    noted({ tone: r.ok ? 'ok' : 'warn', text: r.ok ? 'Opened ' + peerApp.name + (r.link ? ' at its Connected apps' : '') : r.text });
+    lookedAt = -Infinity;   // (looked for again: it may have gone)
+    push();
+    return r;
+  }
+
   // What the page shows: the switch, Pear Drops' card (without its logo, sent once by icon()), what it's farming
   // and its daily reward while connected, and whether it's open at all (its socket is there), for holding Kick players at start-up.
+  // canOpen: whether Open Pear Drops can bring it up (looked for at most once a minute).
   function state() {
     const { icon, ...peer } = link.peers().find(p => p.id === PEAR_DROPS) || {};
     const connected = link.isConnected(PEAR_DROPS);
-    return { on, peer, farming: connected ? farming : null, reward: connected ? reward : null, open: paths.listSlugs(place).includes(peerApp.slug), wait: +env.SMV_LINK_SIGN_BACK_IN_MS || null };
+    lookSoon();
+    return { on, peer, farming: connected ? farming : null, reward: connected ? reward : null, open: paths.listSlugs(place).includes(peerApp.slug), wait: +env.SMV_LINK_SIGN_BACK_IN_MS || null, canOpen };
   }
+
   const push = () => send(state());
   keys.ready.then(push);               // the saved keys are read: the card says when it was paired
   link.on('change', push);
@@ -129,7 +158,7 @@ async function createPearLink({ version, userData, appData, dev = false, env = p
   }
   async function stop() { if (running) { running = false; await link.stop(); } }
 
-  return { link, state, setOn, disconnect, pairAgain, allowPairing, icon, showPearDrops, showReward, test, activityPage, playersNote, playersReport, streamsClosed, stop };
+  return { link, state, setOn, disconnect, pairAgain, allowPairing, icon, showPearDrops, showReward, test, openPearDrops, opened, activityPage, playersNote, playersReport, streamsClosed, stop };
 }
 
 // How Grapevine's key store encrypts the pairing keys: safeStorage's async calls (the sync ones are gone in Electron

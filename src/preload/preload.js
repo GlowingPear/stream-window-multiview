@@ -112,10 +112,12 @@ contextBridge.exposeInMainWorld('kmv', {
   linkShowPearDrops: () => ipcRenderer.invoke('link:show'),
   linkShowReward: () => ipcRenderer.invoke('link:showReward'),
   linkTest: () => ipcRenderer.invoke('link:test'),
+  linkOpen: () => ipcRenderer.invoke('link:open'),
   linkActivity: opts => ipcRenderer.invoke('link:activity', opts),
   playersReport: state => ipcRenderer.send('link:players', state),
   linkNote: text => ipcRenderer.send('link:note', String(text)),
   onLinkState: cb => ipcRenderer.on('link:state', (_e, st) => cb(st)),
+  onLinkPage: cb => ipcRenderer.on('link:page', (_e, from) => cb(from)),
   onLinkActivity: cb => ipcRenderer.on('link:activity', () => cb()),
 
   // Settings › Sync: the same channels and settings on every computer, through a synced folder
