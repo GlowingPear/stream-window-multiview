@@ -18,6 +18,7 @@ const fs = require('fs');
 const extensions = require('./extensions');
 const guard = require('./guard');
 const { pageOptions } = require('./activity');
+const { createAppLinks } = require('./app-links');
 const { createErrorLog, createSiteLog, describeRequest, diagnostics, goneText, pageWhere } = require('./devlog');
 const { createSampleStore, exportSamples, healthReport } = require('./event-samples');
 const { createPartitionCare, HTTP_CACHE_MAX, CODE_CACHE_MAX, DAY } = require('./partitions');
@@ -59,6 +60,14 @@ app.commandLine.appendSwitch('disk-cache-size', String(HTTP_CACHE_MAX));
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
 if (!app.requestSingleInstanceLock()) { app.quit(); }
+
+// Links that open Settings › Connected apps (app-links.js: streammultiview://settings/connected-apps/pear-drops, from
+// Pear Drops' link guide). macOS: open-url, which can come before the app is ready. Windows and Linux: the arguments,
+// here and in second-instance. An installed copy says it handles them (macOS: electron-builder's protocols).
+const appLinks = createAppLinks({ show: link => showMain()?.webContents.send('link:page', link.from ? link.from.slug : null) });
+app.on('open-url', (e, url) => { e.preventDefault(); appLinks.url(url); });
+appLinks.argv(process.argv);
+if (app.isPackaged && process.platform !== 'darwin' && appLinks.scheme) app.setAsDefaultProtocolClient(appLinks.scheme);
 
 // Present as a normal Chrome browser so Kick's login / bot protection treats it like one.
 const chromeUA = () => {
@@ -550,6 +559,7 @@ function createMain() {
   trackFullscreen(mainWin);
   if (st?.maximized) mainWin.maximize();
   mainWin.loadFile(path.join(SRC, 'index.html'));
+  mainWin.webContents.once('did-finish-load', () => appLinks.ready());   // a link that came before the page can show it
   mainWin.webContents.on('will-navigate', e => e.preventDefault());
   editMenuFor(mainWin);
   mainWin.on('close', () => {
@@ -776,6 +786,9 @@ function getPearLink() {
   pearLink = Promise.resolve().then(() => require('./link').createPearLink({
     version: app.getVersion(), userData: app.getPath('userData'), appData: app.getPath('appData'),
     dev: !app.isPackaged && !!process.env.SMV_DEV_DATA, safeStorage,
+    // Open Pear Drops (its card): what Grapevine's launcher needs from Electron to find and open it
+    opener: { readShortcut: lnk => shell.readShortcutLink(lnk), openPath: file => shell.openPath(file), openExternal: url => shell.openExternal(url),
+      handlerFor: url => app.getApplicationNameForProtocol(url) },
     send: st => appWins().forEach(w => w.webContents.send('link:state', st)),
     activity: activityChanged,
     log: (level, text) => { if (level !== 'info') console.warn('[grapevine]', text); }
@@ -793,6 +806,7 @@ mainIpc.handle('link:allow', () => withLink(l => l.allowPairing()));
 appIpc.handle('link:icon', () => withLink(l => l.icon(), ''));
 appIpc.handle('link:show', () => withLink(l => l.showPearDrops(), { shown: false }));
 appIpc.handle('link:showReward', () => withLink(l => l.showReward(), { shown: false }));
+mainIpc.handle('link:open', () => withLink(l => l.openPearDrops(), { ok: false, link: false, text: "Connected apps aren't available in this copy" }));
 appIpc.handle('link:test', () => withLink(l => l.test(), { ok: false, reason: 'unknown', text: "Connected apps aren't available in this copy" }));
 appIpc.handle('link:activity', (_e, opts) => withLink(l => l.activityPage(pageOptions(opts))));
 appIpc.on('link:note', (_e, text) => withLink(l => l.playersNote(text)));
@@ -2089,7 +2103,7 @@ function buildMenu() {
   ]));
 }
 
-app.on('second-instance', () => { if (mainWin) { if (mainWin.isMinimized()) mainWin.restore(); mainWin.focus(); } });
+app.on('second-instance', (_e, argv) => { if (mainWin) { if (mainWin.isMinimized()) mainWin.restore(); mainWin.focus(); } appLinks.argv(argv); });
 
 // Windows only shows desktop notifications for apps with an ID.
 if (process.platform === 'win32') app.setAppUserModelId(app.isPackaged ? 'com.glowingpear.streammultiview' : process.execPath);

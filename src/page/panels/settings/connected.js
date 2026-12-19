@@ -1,17 +1,20 @@
-import { $ } from '../../core.js';
-import { allowLink, applyLink, backAt, disconnectLink, kickAuto, kickOut, linkIcon, linkOn, linkState, pairAgainLink,
-  setKickAuto, setLinkOn, testLink } from '../../platforms/pear-drops.js';
+import { $, ROLE } from '../../core.js';
+import { openSettings } from './settings.js';
+import { allowLink, applyLink, backAt, disconnectLink, kickAuto, kickOut, linkIcon, linkOn, linkState, openPearDrops,
+  pairAgainLink, setKickAuto, setLinkOn, testLink } from '../../platforms/pear-drops.js';
 import { PLAT_NAME, watchSignedIn } from '../../platforms/platforms.js';
 import { PEAR_SITE, effectiveSignedIn } from '../../platforms/players-link.js';
 import { commands } from '../../shared/commands.js';
 import { element } from '../../shared/element.js';
+import { DESKTOP } from '../../shared/env.js';
+import { fromApp } from '../../shared/incoming.js';
 import { settings } from '../../shared/settings.js';
 import { store } from '../../shared/store.js';
 
 /* ---- Settings › Connected apps: Pear Drops' card. Its switches, how the link is (a chip), and one status line
    with its button. The link itself is in platforms/pear-drops.js (the page) and src/main/link.js. ---- */
 const TEST_SHOW_MS = 15000;     // how long a Test's answer shows in place of the status line
-let card, testAnswer = null, testTimer = null, testing = false;
+let card, testAnswer = null, testTimer = null, testing = false, opening = false;
 
 // "18 Oct" (the same everywhere, whatever the computer's language)
 const pairedDay = iso => { const d = new Date(iso); return isNaN(d) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }); };
@@ -29,7 +32,8 @@ function chipFor(peer){
   return { text: 'Off', tone: 'off' };
 }
 
-// The status line: { line: [text or elements], tone, act: 'disconnect' | 'pair' | 'allow' | 'download' | null, paired }.
+// The status line: { line: [text or elements], tone, act: 'disconnect' | 'pair' | 'allow' | 'download' | 'open' | null, paired }.
+// 'open' (Open Pear Drops) while the next step is in Pear Drops and it can be opened from here (ctx.canOpen).
 function lineFor(st, ctx){
   const peer = st && st.peer, farming = st && st.farming;
   if (!peer || !peer.status) return { line: [], tone: 'off', act: null };
@@ -54,21 +58,22 @@ function lineFor(st, ctx){
     if (ctx.out && ctx.backAt != null) return { line: [`Signing ${kick} players back in at ` + clock(ctx.backAt)], tone: 'ok', act: 'disconnect', paired };
     return { line: ["Pear Drops isn't farming", element('small', 'ca-sub', signed)], tone: 'ok', act: 'disconnect', paired };   // (the players: a line of their own)
   }
+  const there = ctx.canOpen ? 'open' : null;
   if (peer.status === 'waiting'){
-    if (peer.reason === 'confirm-there') return { line: ['Press ', element('b', null, 'Allow'), " in Pear Drops' Connected apps to pair."], tone: 'wait', act: null };
-    if (peer.reason === 'switched-off') return { line: ['Pear Drops is open, but its own Connect switch is off.'], tone: 'wait', act: null };
-    if (peer.reason === 'disconnected-there') return { line: ['Disconnected in Pear Drops. Switch it on there to link again.'], tone: 'wait', act: null };
-    return { line: ["Pear Drops isn't open, or its Connect switch is off."], tone: 'wait', act: null };
+    if (peer.reason === 'confirm-there') return { line: ['Press ', element('b', null, 'Allow'), " in Pear Drops' Connected apps to pair."], tone: 'wait', act: there };
+    if (peer.reason === 'switched-off') return { line: ['Pear Drops is open, but its own Connect switch is off.'], tone: 'wait', act: there };
+    if (peer.reason === 'disconnected-there') return { line: ['Disconnected in Pear Drops. Switch it on there to link again.'], tone: 'wait', act: there };
+    return { line: ["Pear Drops isn't open, or its Connect switch is off."], tone: 'wait', act: there };
   }
   if (peer.status === 'pair-again'){
-    if (peer.keyHeldBy === 'them') return { line: ['Press ', element('b', null, 'Pair again'), " in Pear Drops' Connected apps."], tone: 'wait', act: null };
+    if (peer.keyHeldBy === 'them') return { line: ['Press ', element('b', null, 'Pair again'), " in Pear Drops' Connected apps."], tone: 'wait', act: there };
     return { line: ["The pairing doesn't match Pear Drops' any more. Pair again to start afresh."], tone: 'wait', act: 'pair' };
   }
   if (peer.status === 'incompatible') return { line: [(peer.report && peer.report.text) || "Can't connect: one of the apps needs updating."], tone: 'bad', act: null };
   return { line: [], tone: 'off', act: null };
 }
 
-const ACTS = { disconnect: 'Disconnect', pair: 'Pair again', allow: 'Allow', download: 'Download' };
+const ACTS = { disconnect: 'Disconnect', pair: 'Pair again', allow: 'Allow', download: 'Download', open: 'Open Pear Drops' };
 
 function renderCard(){
   if (!card) return;
@@ -83,7 +88,7 @@ function renderCard(){
   const ch = card.querySelector('.ca-chip');
   ch.textContent = chip.text; ch.className = 'ca-chip ' + chip.tone;
   const v = lineFor(on ? st : (st && { ...st, peer: peer && { ...peer, status: 'off' } }), {
-    auto, out: kickOut, backAt, signedIn: effectiveSignedIn(PEAR_SITE, { auto, out: kickOut, watch: watchSignedIn })
+    auto, out: kickOut, backAt, signedIn: effectiveSignedIn(PEAR_SITE, { auto, out: kickOut, watch: watchSignedIn }), canOpen: !!(st && st.canOpen)
   });
   const foot = card.querySelector('.ca-foot');
   const shown = testAnswer ? { line: [testAnswer.text], tone: testAnswer.ok ? 'ok' : 'wait' } : v;
@@ -92,7 +97,8 @@ function renderCard(){
   card.querySelector('.ca-paired').textContent = v.paired || '';
   const act = card.querySelector('.ca-act');
   act.hidden = !v.act; act.textContent = ACTS[v.act] || ''; act.dataset.act = v.act || '';
-  act.classList.toggle('primary', v.act === 'download' || v.act === 'allow');
+  act.classList.toggle('primary', v.act === 'download' || v.act === 'allow' || v.act === 'open');
+  act.disabled = opening;
   card.querySelector('.ca-activity').hidden = !on;
   const test = card.querySelector('.ca-test');
   test.hidden = !on;
@@ -102,15 +108,38 @@ function renderCard(){
   card.querySelector('.ca-page').hidden = v.act === 'download';
 }
 
+// The answer shows in place of the status line, as a Test's does (Pear Drops comes up on top of this window).
+function showAnswer(r){
+  testAnswer = r;
+  clearTimeout(testTimer);
+  testTimer = setTimeout(() => { testAnswer = null; renderCard(); }, TEST_SHOW_MS);
+  renderCard();
+}
+
+async function runOpen(){
+  if (opening) return;
+  opening = true; renderCard();
+  const r = await openPearDrops();
+  opening = false;
+  showAnswer({ ok: r.ok, text: r.ok ? (r.link ? "Opened Pear Drops' Connected apps" : 'Opened Pear Drops') : r.text });
+}
+
+// Opened by a link (Pear Drops' link guide, streammultiview://settings/connected-apps/pear-drops): this page, its card lit.
+function showFromLink(){
+  openSettings('apps');
+  if (!card) return;
+  card.classList.remove('ca-lit');
+  void card.offsetWidth;   // (starts the glow again)
+  card.classList.add('ca-lit');
+  card.scrollIntoView({ block: 'nearest' });
+}
+
 async function runTest(){
   if (testing) return;
   testing = true; renderCard();
   const r = await testLink();
   testing = false;
-  testAnswer = r;
-  clearTimeout(testTimer);
-  testTimer = setTimeout(() => { testAnswer = null; renderCard(); }, TEST_SHOW_MS);
-  renderCard();
+  showAnswer(r);
 }
 
 // What this part does as the page starts (app.js runs each part's init(), in the order it lists).
@@ -133,8 +162,11 @@ function init(){
     else if (act === 'pair') pairAgainLink();
     else if (act === 'allow') allowLink();
     else if (act === 'download') download();
+    else if (act === 'open') runOpen();
   };
   linkIcon().then(src => { if (src) card.querySelector('.ca-logo').src = src; });
+  card.addEventListener('animationend', e => { if (e.animationName === 'ca-lit') card.classList.remove('ca-lit'); });
+  if (DESKTOP && ROLE === 'main') fromApp('onLinkPage', showFromLink);
   store.watch('link', renderCard);
   renderCard();
 }

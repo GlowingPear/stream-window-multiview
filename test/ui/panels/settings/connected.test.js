@@ -23,6 +23,7 @@ const fakeApp = png => {
     linkIcon: () => Promise.resolve(png),
     linkShowPearDrops: () => { log('show'); return Promise.resolve({ shown: true }); },
     linkTest: () => new Promise(r => { window.finishTest = r; }),
+    linkOpen: () => { log('openApp'); return new Promise(r => { window.finishOpen = r; }); },
     playersReport: st => log('players', st),
     linkNote: text => log('note', text),
     onLinkState: cb => { push = cb; },
@@ -315,4 +316,39 @@ test('The farming widget copes with a drop that has little to say', async t => {
   await page.waitForSelector('#farmCard:not([hidden])');
   assert.equal(await page.textContent('#farmCard .fw-ht'), 'Pear DropsPear Drops is farming on pixelpear');
   assert.equal(await page.$$eval('#farmCard .fw-item', l => l.length), 0);
+});
+
+test('Connected apps: Open Pear Drops, while the next step is there and it can be opened from here; its answer in place of the line', async t => {
+  const page = await openCard(t);
+  await showTab(page);
+  const waiting = (o = {}, canOpen = true) => push(page, { on: true, peer: peer({ status: 'waiting', version: null, report: null, ...o }), farming: null, open: false, canOpen });
+  await waiting({}, false);
+  assert.equal((await card(page)).act, null, 'not found here: no button');
+  for (const [o, line] of [
+    [{}, "Pear Drops isn't open, or its Connect switch is off."],
+    [{ reason: 'switched-off' }, 'Pear Drops is open, but its own Connect switch is off.'],
+    [{ reason: 'confirm-there' }, "Press Allow in Pear Drops' Connected apps to pair."],
+    [{ reason: 'disconnected-there' }, 'Disconnected in Pear Drops. Switch it on there to link again.'],
+    [{ status: 'pair-again', keyHeldBy: 'them' }, "Press Pair again in Pear Drops' Connected apps."]
+  ]) {
+    await waiting(o);
+    const c = await card(page);
+    assert.deepEqual([c.line, c.act], [line, 'Open Pear Drops'], JSON.stringify(o));
+  }
+  assert.ok(await page.evaluate(() => document.querySelector('#caPearDrops .ca-act').classList.contains('primary')));
+  // Allow here, or connected: the next step isn't in Pear Drops
+  await push(page, { on: true, peer: peer({ status: 'confirm', asking: { name: 'Pear Drops', version: '0.1.43' } }), farming: null, open: true, canOpen: true });
+  assert.equal((await card(page)).act, 'Allow');
+  await push(page, { on: true, peer: peer(), farming: null, open: true, canOpen: true });
+  assert.equal((await card(page)).act, 'Disconnect');
+  // pressed: it waits for the app (the button can't be pressed twice), then says what happened
+  await waiting();
+  await page.click('#caPearDrops .ca-act');
+  assert.ok(await page.evaluate(() => document.querySelector('#caPearDrops .ca-act').disabled), 'disabled while it opens');
+  await page.click('#caPearDrops .ca-act', { force: true }).catch(() => {});
+  await page.evaluate(() => window.finishOpen({ ok: true, link: true, text: 'Opened Pear Drops' }));
+  await page.waitForFunction(() => /Connected apps/.test(document.querySelector('#caPearDrops .ca-line').textContent));
+  assert.equal((await card(page)).line, "Opened Pear Drops' Connected apps");
+  assert.equal((await calls(page, 'openApp')).length, 1, 'opened once');
+  assert.equal(await page.evaluate(() => document.querySelector('#caPearDrops .ca-act').disabled), false);
 });

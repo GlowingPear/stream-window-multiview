@@ -380,3 +380,29 @@ test('mergePlayers: both windows\' players as one', () => {
   assert.deepEqual(m.platforms.kick.open.map(c => c.slug), ['a', 'b']);
   assert.deepEqual(m.platforms.twitch, b.platforms.twitch);
 });
+
+test('Open Pear Drops: a developer copy finds the stand-in by its folder, and opens it on its Connected apps page about this app, noted', NEEDS, async t => {
+  let clock = 0;
+  const { pl, sent, root } = await setup(t, { peer: false, now: () => clock });
+  assert.equal(pl.state().canOpen, null, 'not looked for yet');
+  await until(() => pl.state().canOpen === false);
+  // "installed": its folder in demo-apps; looked for again a minute later
+  fs.mkdirSync(path.join(root, 'data', 'demo-apps', 'Pear Drops'), { recursive: true });
+  pl.state();
+  assert.equal(sent.length ? sent.at(-1).canOpen : false, false, 'within the minute: as it was');
+  clock = 61000;
+  pl.state();
+  await until(() => sent.length && sent.at(-1).canOpen === true);
+  const r = await pl.openPearDrops();
+  assert.deepEqual(r, { ok: true, link: true, text: 'Opened Pear Drops' });
+  assert.deepEqual(pl.opened, [{ link: 'connected-apps', from: 'stream-multiview' }]);
+  const notes = pl.activityPage({ filter: 'all', limit: 10 }).entries.map(e => e.text).filter(Boolean);
+  assert.ok(notes.includes("Opened Pear Drops at its Connected apps"), notes.join('\n'));
+});
+
+test('Open Pear Drops: an installed copy uses Grapevine\'s launcher with Electron\'s parts (on a system where it finds nothing, never the real app)', NEEDS, async t => {
+  const { pl } = await setup(t, { peer: false, dev: false, opener: { platform: 'aix', handlerFor: () => '' } });
+  const r = await pl.openPearDrops();
+  assert.equal(r.ok, false);
+  assert.match(r.text, /Pear Drops wasn’t found/);
+});

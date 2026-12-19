@@ -112,6 +112,10 @@ const showPearDrops = () => (appCall('linkShowPearDrops') ? window.kmv.linkShowP
 const showReward = () => (appCall('linkShowReward') ? window.kmv.linkShowReward().catch(() => null) : Promise.resolve(null));
 // A page of the Activity log (src/main/activity.js): { entries, total, newer, problems, totals, minutes, … } or null.
 const linkActivity = opts => (appCall('linkActivity') ? window.kmv.linkActivity(opts).catch(() => null) : Promise.resolve(null));
+// Open Pear Drops (its card, while the next step is there): on its Connected apps page when it handles its link,
+// else to the front. { ok, link, text }: link, opened at its Connected apps page.
+const openPearDrops = () => (appCall('linkOpen') ? window.kmv.linkOpen().catch(() => null) : Promise.resolve(null))
+  .then(r => (r && r.text ? r : { ok: false, link: false, text: "Couldn't open Pear Drops" }));
 const testLink = () => (appCall('linkTest') ? window.kmv.linkTest().catch(() => null) : Promise.resolve(null))
   .then(r => (r && r.text ? r : { ok: false, reason: 'unknown', text: "Couldn't test the link" }));
 
@@ -138,5 +142,5 @@ function init(){
 }
 
 export { allowLink, applyLink, backAt, disconnectLink, init, kickAuto, kickHold, kickOut, kickUser, linkActivity,
-  linkConnected, linkIcon, linkOn, linkReward, linkState, pairAgainLink, reportPlayers, rewardShared, setKickAuto,
-  setLinkOn, showPearDrops, showReward, testLink };
+  linkConnected, linkIcon, linkOn, linkReward, linkState, openPearDrops, pairAgainLink, reportPlayers, rewardShared,
+  setKickAuto, setLinkOn, showPearDrops, showReward, testLink };
