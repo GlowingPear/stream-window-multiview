@@ -43,7 +43,7 @@
     "grapevine:check": "grapevine-check"
   },
   "devDependencies": {
-    "electron": "^45.7.0"
+    "electron": "^45.8.0"
   },
   "build": {
     "appId": "com.glowingpear.streammultiview",
