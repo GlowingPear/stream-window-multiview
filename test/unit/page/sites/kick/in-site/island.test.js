@@ -185,6 +185,14 @@ test('the bar: icons with something to show, in your order, Never in ⋯ last; o
   assert.deepEqual(mine.bar.menu.map(i => i.k), ['goals']);
   const on = k => r => r.view.bar.items.find(i => i.k === k).on;
   assert.deepEqual([on('chatters')(run(d)), on('chatters')(run({ ...d, chattersOpen: true }))], [false, true], 'Active chatters shows when Kick\'s list is open');
+  // What's open comes out of ⋯ onto the bar, lit, while it's open
+  const thin = cfg({ bar: { order: ['board', 'goals', 'gifts', 'chatters', 'predict', 'pin'], never: ['predict', 'pin'], always: ['goals'], hidden: [] } });
+  const openList = run({ ...d, chattersOpen: true }, thin, {}, null, 200).view;
+  assert.deepEqual([keys(openList), openList.bar.items.find(i => i.k === 'chatters').on], [['chatters', 'predict', 'pin'], true]);
+  assert.deepEqual(openList.bar.menu.map(i => i.k), ['board', 'gifts', 'goals']);
+  const g = run(d, thin, {}, { type: 'menuItem', arg: 'goals' }, 200);
+  assert.deepEqual([keys(g.view), g.view.bar.items[0].on], [['goals', 'predict', 'pin'], true], 'the goals panel, opened from ⋯');
+  assert.deepEqual(keys(run(d, thin, g.st, { type: 'close' }, 200).view), ['chatters', 'predict', 'pin'], 'closed: back in ⋯');
   const empty = run({ ...read([], NOW), chatters: false }).view;
   assert.deepEqual([empty.bar.items, empty.cards, empty.gifts, empty.bar.more], [[], [], null, false], 'nothing to show: just the bar');
   // ⋯ has a dot when something folded in it is new; the menu opens and its item runs and closes it

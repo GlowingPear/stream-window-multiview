@@ -152,23 +152,33 @@ const kickIslandModel = (d, cfg, st0, now, width, act) => {
       : k === 'chatters' ? !!d.chattersOpen : st.panel === k,
     dot: k === 'pin' ? dotOf('pin') : k === 'predict' ? both(dotOf('prediction'), dotOf('poll'))
       : k === 'gifts' ? (giftsShown ? false : giftTop !== st.giftSeen ? 'new' : seenDot) : false });
-  const fixed = shown.filter(k => never.includes(k)), menuOnly = shown.filter(k => always.includes(k));
-  let room = shown.filter(k => !never.includes(k) && !always.includes(k));
+  const fixed = shown.filter(k => never.includes(k));
   const ICON = cfg.compact ? 26 : 32, GAP = 2, TITLE = cfg.compact ? 40 : 46, PAD = cfg.compact ? 10 : 16;
   const fits = n => TITLE + n * (ICON + GAP) <= width - PAD;
-  let folded = [];
-  if (menuOnly.length || !fits(fixed.length + room.length)){
-    let n = room.length;
-    while (n > 0 && !fits(fixed.length + n + 1)) n--;
-    folded = room.slice(0, room.length - n);   // (folding from the left)
-    room = room.slice(room.length - n);
+  // What's open (Kick's chatters list, a panel) comes out of ⋯ onto the bar, lit, so one press closes it
+  const openNow = k => k === 'chatters' ? !!d.chattersOpen : (k === 'board' || k === 'goals') && st.panel === k;
+  const out = [];
+  let room, menuOnly, folded;
+  for (let i = 0; i < 3; i++){
+    menuOnly = shown.filter(k => always.includes(k) && !out.includes(k));
+    room = shown.filter(k => !never.includes(k) && !always.includes(k) && !out.includes(k));
+    folded = [];
+    const n0 = fixed.length + out.length;
+    if (menuOnly.length || !fits(n0 + room.length)){
+      let n = room.length;
+      while (n > 0 && !fits(n0 + n + 1)) n--;
+      folded = room.slice(0, room.length - n);   // (folding from the left)
+      room = room.slice(room.length - n);
+    }
+    const pull = [...folded, ...menuOnly].filter(openNow);
+    if (!pull.length) break;
+    out.push(...pull);
   }
   const menu = [...folded, ...menuOnly].map(item);
   if (!menu.length) st.menu = false;
-  const onBar = shown.filter(k => room.includes(k) || fixed.includes(k));
   const view = {
     compact: !!cfg.compact, mod,
-    bar: { items: [...onBar.filter(k => !fixed.includes(k)), ...fixed].map(item), menu, more: menu.length > 0, moreDot: menu.reduce((a, m) => both(a, m.dot), false), menuOpen: !!st.menu },
+    bar: { items: [...shown.filter(k => room.includes(k) || out.includes(k)), ...fixed].map(item), menu, more: menu.length > 0, moreDot: menu.reduce((a, m) => both(a, m.dot), false), menuOpen: !!st.menu },
     cards: [], gifts: null, panel: null
   };
 
