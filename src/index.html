@@ -36,6 +36,7 @@
 <link rel="stylesheet" href="page/sites/kick/poll.css">
 <link rel="stylesheet" href="page/sites/kick/prediction.css">
 <link rel="stylesheet" href="page/sites/kick/clip.css">
+<link rel="stylesheet" href="page/sites/kick/options.css">
 <link rel="stylesheet" href="page/chat/blow-up.css">
 <link rel="stylesheet" href="page/chat/chat-overlay.css">
 <link rel="stylesheet" href="page/chat/all-chat.css">
@@ -283,6 +284,7 @@
       <button data-s="accounts" class="desk-only">Accounts</button>
       <button data-s="linked">Linked channels</button>
       <button data-s="apps" class="desk-only">Connected apps</button>
+      <button data-s="kick" data-site="kick" class="desk-only">{name}</button>
       <button data-s="youtube" data-site="youtube" class="desk-only">{name}</button>
       <button data-s="rumble" data-site="rumble" class="desk-only">{name}</button>
       <button data-s="extensions" class="desk-only">Extensions</button>
@@ -486,6 +488,63 @@
           <div class="ca-foot"><i class="ca-dot"></i><span class="ca-line"></span><span class="ca-paired"></span><button type="button" class="btn ca-activity"><i class="ca-activity-ic"></i><span>Activity</span></button><button type="button" class="btn ca-test"><i class="ca-test-ic"></i><span>Test</span></button><button type="button" class="btn ca-act"></button></div>
         </div>
         <div class="act" id="caActivity" hidden></div>
+      </section>
+      <section class="st-pane kk-pane" data-s="kick" data-site="kick" hidden>
+        <h4>{name}</h4><p class="st-sub">Your {name} login, and how {name}'s chat looks: its chat box and the activity island at its top.</p>
+      <div class="am-row" data-p="kick"><i class="pdot"></i><div class="am-txt"><b>{name}</b><span class="am-st">Checking…</span></div>
+        <button class="btn am-imp" title="Import the channels you follow into your saved channels">Import follows</button><button class="btn am-in">Log in</button><button class="btn am-sw">Switch</button><button class="btn am-out">Log out</button></div>
+        <div class="st-tabs" id="kickTabs" role="tablist" aria-label="{name}"><button role="tab" data-t="box" class="on" aria-selected="true">Chat box</button><button role="tab" data-t="island" aria-selected="false" tabindex="-1">Activity island</button></div>
+        <div class="st-subpane kk-tab" data-t="box">
+          <div class="kk-box">
+            <div class="kk-grp"><label class="st-opt kk-big"><span class="st-t">Always show quick emotes<small>Keeps {name}'s row of quick emotes above the chat box. {name} hides it until you click in the box, so pressing Reply or typing <b>:</b> to find an emote moves the chat down, and what you meant to click moves away.</small></span><input type="checkbox" class="st-sw" id="kickQuickEmotes" checked></label></div>
+            <div class="kk-qe" aria-hidden="true">
+              <div class="kk-qe-col"><span class="kk-qe-l">{name}'s own</span><div class="kk-qe-chat"><i></i><i></i><i></i></div><div class="kk-qe-box">Send a message</div><span class="kk-qe-n">Not typing: no emotes</span></div>
+              <div class="kk-qe-col on"><span class="kk-qe-l">Always shown</span><div class="kk-qe-chat"><i></i><i></i><i></i></div><div class="kk-qe-emo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="kk-qe-box">Send a message</div><span class="kk-qe-n">The chat stays where it is</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="st-subpane kk-tab" data-t="island" hidden>
+          <label class="st-lead" id="kickIslandLead"><span class="st-t"><b>Improved activity island</b><small>The box at the top of {name}'s chat, drawn by the app: new pins, predictions and polls open together, and the rest are icons on one line. {name}'s own shows if the app can't read it.</small></span><input type="checkbox" class="st-sw" id="kickIsland" aria-label="Improved activity island"></label>
+                    <div class="kk-rest" id="kickIslandRest">
+          <div class="kk-subbar"><div class="st-tabs kk-subtabs" id="kickIslandTabs" role="tablist" aria-label="Activity island"><button role="tab" data-t="cards" class="on" aria-selected="true">Cards &amp; panels</button><button role="tab" data-t="bar" aria-selected="false" tabindex="-1">Bar icons</button></div>
+          <div class="kk-offnote" id="kickIslandOff"><span>Turn on Improved activity island to use these</span><button class="btn primary" id="kickIslandOn" type="button" data-cmd="setting.kick.kickIslandLead">Turn on</button></div></div>
+          <div class="st-subpane kk-sub" data-t="cards">
+            <div class="kk-cols">
+              <div class="kk-pv">
+                <div class="kk-pv-top"><span>Preview</span><div class="seg" id="kickPreviewWho" role="radiogroup" aria-label="Preview as"><button type="button" data-who="mod" class="on" aria-checked="true" role="radio">As a mod</button><button type="button" data-who="viewer" aria-checked="false" role="radio">Viewer</button></div></div>
+                <div class="kk-chat"><div class="kk-stage" id="kickIslandPreview"></div><div class="kk-msgs" aria-hidden="true"><p><b style="color:#7fd0ff">mossy_rock</b> gg that was close</p><p><b style="color:#f2a7ff">pear_fan</b> let's go blue</p><p><b style="color:#9cff8a">quiet_fox</b> what time is it there?</p><p><b style="color:#ffcf70">tall_tree</b> 3am lol</p></div></div>
+                <p class="kk-note">Made up. Press its icons, or point at a setting.</p>
+              </div>
+              <div class="kk-opts">
+                <div class="kk-grp"><div class="kk-gh">Opens by itself when it's new</div>
+                  <div class="kk-two">
+                  <label class="st-opt" data-hl="card-pin"><span class="st-t">Pinned messages</span><input type="checkbox" class="st-sw" id="kickIslandPins" checked></label>
+                  <label class="st-opt" data-hl="card-prediction"><span class="st-t">Predictions</span><input type="checkbox" class="st-sw" id="kickIslandPredictions" checked></label>
+                  <label class="st-opt" data-hl="gifts"><span class="st-t">Pinned gifts</span><input type="checkbox" class="st-sw" id="kickIslandGifts" checked></label>
+                  <label class="st-opt" data-hl="card-poll"><span class="st-t">Polls</span><input type="checkbox" class="st-sw" id="kickIslandPolls" checked></label>
+                  </div>
+                  <label class="st-opt kk-subrow" data-hl="gifts" title="After you hide the row of pinned gifts, a new gift shows it again"><span class="st-t">Pinned gifts again for each new one</span><input type="checkbox" class="st-sw" id="kickIslandGiftsAgain" checked></label>
+                </div>
+                <div class="kk-grp"><div class="kk-gh">Cards</div>
+                  <label class="st-opt" data-hl="lines"><span class="st-t">Pinned messages show</span><select class="st-sel" id="kickIslandPinLines" aria-label="How much of a pinned message shows"><option value="2">2 lines</option><option value="3">3 lines</option><option value="0">All of it</option></select></label>
+                  <label class="st-opt" data-hl="by"><span class="st-t">Who pinned it<small>Mods and the streamer only, as on {name}</small></span><input type="checkbox" class="st-sw" id="kickIslandPinnedBy" checked></label>
+                  <label class="st-opt" data-hl="mod"><span class="st-t">Unpin and Manage on cards<small>Unpin, or end a prediction or poll, for everyone</small></span><input type="checkbox" class="st-sw" id="kickIslandModButtons" checked></label>
+                </div>
+                <div class="kk-grp">
+                  <label class="st-opt" data-hl="panel-board"><span class="st-t">Leaderboard opens on</span><select class="st-sel" id="kickIslandBoard" aria-label="Leaderboard opens on"><option value="last">Last used</option><option value="gifts.week">Gifted subs · Weekly</option><option value="gifts.month">Gifted subs · Monthly</option><option value="gifts.all">Gifted subs · All time</option><option value="kicks.week">KICKs · Weekly</option><option value="kicks.month">KICKs · Monthly</option><option value="kicks.all">KICKs · All time</option></select></label>
+                  <label class="st-opt" data-hl="compact" title="Smaller, so the chat gets more room"><span class="st-t">Compact</span><input type="checkbox" class="st-sw" id="kickIslandCompact"></label>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="st-subpane kk-sub" data-t="bar" hidden>
+            <div class="st-row wb-head"><span class="st-t">Icons and the ⋯ menu<small>An icon shows while it has something to show. Drag to change the order; ⋯ is always last. Never in ⋯: two at most.</small></span><button class="btn" id="kickBarReset" type="button" title="Back to the island's own order: the pinned message and predictions never in ⋯">Reset</button></div>
+            <div class="kk-barpv"><div class="kk-stage" id="kickBarPreview"></div>
+              <label class="st-opt kk-width"><span class="st-t">Chat width</span><input type="range" id="kickBarWidth" min="200" max="460" step="10" value="340" aria-label="Chat width"><output id="kickBarWidthN">340 px</output></label></div>
+            <div class="wb-list" id="kickBarList" role="list" aria-label="Activity island icons"></div>
+          </div>
+          </div>
+        </div>
       </section>
       <section class="st-pane" data-s="youtube" data-site="youtube" hidden>
         <h4>{name}</h4><p class="st-sub">Your {name} login, and how {name} streams play.</p>

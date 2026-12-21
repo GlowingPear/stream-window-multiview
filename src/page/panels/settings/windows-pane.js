@@ -3,6 +3,7 @@ import { siteBadge, siteIds, siteNames } from '../../platforms/platforms.js';
 import { commands } from '../../shared/commands.js';
 import { element } from '../../shared/element.js';
 import { icon } from '../../shared/icons.js';
+import { orderList } from '../../shared/order-list.js';
 import { settings } from '../../shared/settings.js';
 import { store } from '../../shared/store.js';
 import { wireTabs } from '../../toolbar/toolbar.js';
@@ -46,7 +47,6 @@ const choiceOf = (cfg, k) => cfg.never === k ? 'never' : cfg.always.includes(k) 
 function saveBar(cfg){ settings.set('barButtons', { order: cfg.order, always: cfg.always, never: cfg.never }); store.changed('barButtons'); }
 function setChoice(k, c){
   const cfg = barButtons();
-  movedK = k;
   cfg.always = cfg.always.filter(x => x !== k);
   if (cfg.never === k) cfg.never = null;
   if (c === 'always') cfg.always.push(k);
@@ -70,78 +70,39 @@ function syncBarName(w){
   bar.classList.toggle('nm-off', !!w.channel && !nameShown(w));
 }
 
-let list, preview, dragK = null, movedK = null;
-// The rows and the preview's buttons glide to their new places, and the one you moved lifts off the list on its way
-// there, then glows where it lands (a row's place before and after the change: FLIP)
-const EASE = 'cubic-bezier(.2,.8,.2,1)';
-const placesOf = box => new Map([...box.querySelectorAll('[data-k]')].map(e => [e.dataset.k, e.getBoundingClientRect()]));
-function glide(box, before, axis){
-  box.querySelectorAll('[data-k]').forEach(e => {
-    const was = before.get(e.dataset.k), now = e.getBoundingClientRect(); if (!was) return;
-    const d = axis === 'y' ? was.top - now.top : was.left - now.left, mine = e.dataset.k === movedK;
-    const at = f => axis === 'y' ? `translateY(${d * f}px)` : `translateX(${d * f}px)`;
-    if (mine && axis === 'y'){
-      e.classList.add('wb-lift');
-      const lifted = '0 14px 30px rgba(0,0,0,.55)';
-      e.animate([{ transform: at(1) }, { transform: `${at(.82)} scale(1.035)`, boxShadow: lifted, offset: .22 }, { transform: 'scale(1.035)', boxShadow: lifted, offset: .8 }, { transform: 'none' }],
-        { duration: d ? 760 : 420, easing: EASE }).finished.then(() => { e.classList.remove('wb-lift'); if (e.classList.contains('pinned')) e.classList.add('wb-glow'); }, () => {});
-    } else if (mine) e.animate([{ transform: at(1) }, { transform: `${at(.4)} scale(1.25)`, offset: .5 }, { transform: 'none' }], { duration: 620, easing: EASE });
-    else if (d) e.animate([{ transform: at(1) }, { transform: 'none' }], { duration: 420, easing: EASE });
-  });
-}
-function renderWindowsPane(){
-  if (!list) return;
-  const cfg = barButtons();
-  const anim = !!list.offsetParent && !matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const rows = anim && placesOf(list), btns = anim && placesOf(preview);
-  $('#barNameStream').checked = settings.flag('barNameStream', true);
-  $('#barNameChat').checked = settings.flag('barNameChat', true);
-  const row = k => {
-    const [name, whereIs, ico] = BAR_BUTTONS[k], where = typeof whereIs === 'function' ? whereIs() : whereIs, c = choiceOf(cfg, k), pinned = c === 'never';
-    const seg = element('div', { class: 'seg wb-seg', role: 'radiogroup', 'aria-label': `${name}: in the ⋯ menu` },
-      ...CHOICES.map(([v, label, tip]) => element('button', { type: 'button', class: v === c ? 'on' : '', role: 'radio', 'aria-checked': String(v === c), title: tip,
-        dataset: { cmd: `bar.${k}.${v}` }, onclick: () => setChoice(k, v) }, label)));
-    const r = element('div', { class: 'wb-row' + (pinned ? ' pinned' : ''), role: 'listitem', draggable: pinned ? 'false' : 'true', dataset: { k, st: name, stSub: (pinned ? 'next to ⋯, always on the bar' : where) } },
-      element('span', { class: 'wb-grip', html: pinned ? '' : icon.grip, title: pinned ? '' : 'Drag to change the order on the bar' }),
-      element('span', { class: 'wb-ico', html: icon[ico] || '' }),
-      element('span', 'wb-name', element('b', null, name), element('small', null, pinned ? 'next to ⋯, always on the bar' : where)), seg);
-    r.addEventListener('dragstart', e => { dragK = k; r.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
-    r.addEventListener('dragend', () => { dragK = null; r.classList.remove('dragging'); list.querySelectorAll('.drop-before, .drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after')); });
-    r.addEventListener('dragover', e => {
-      if (!dragK || dragK === k || pinned) return;
-      e.preventDefault();
-      const after = e.offsetY > r.offsetHeight / 2;
-      r.classList.toggle('drop-after', after); r.classList.toggle('drop-before', !after);
-    });
-    r.addEventListener('dragleave', () => r.classList.remove('drop-before', 'drop-after'));
-    r.addEventListener('drop', e => {
-      e.preventDefault(); if (!dragK || dragK === k) return;
-      moveButton(dragK, k, r.classList.contains('drop-after'));
-    });
-    return r;
-  };
-  const keys = cfg.order.filter(k => k !== cfg.never).concat(cfg.never ? [cfg.never] : []);
-  list.replaceChildren(...keys.map(row));
-  // the preview: a title bar with the buttons in this order, the ones always in ⋯ left out
+let list, preview, barList;
+// The preview: a title bar with the buttons in this order, the ones always in ⋯ left out
+function drawPreview(box){
+  const cfg = barButtons(), keys = cfg.order.filter(k => k !== cfg.never).concat(cfg.never ? [cfg.never] : []);
   const shown = keys.filter(k => !cfg.always.includes(k) && !['state', 'inspect'].includes(k));
-  preview.replaceChildren(element('span', { class: 'wb-av' }, 'QU'), element('b', 'wb-nm', 'quietkoala ▾'), siteBadge(siteIds()[0]), element('span', 'wb-gap'),
+  box.replaceChildren(element('span', { class: 'wb-av' }, 'QU'), element('b', 'wb-nm', 'quietkoala ▾'), siteBadge(siteIds()[0]), element('span', 'wb-gap'),
     ...shown.map(k => k === 'quality' ? element('span', { class: 'wb-b wb-txt' + (k === cfg.never ? ' pinned' : ''), title: BAR_BUTTONS[k][0], dataset: { k } }, '720p')   // (on the bar: what it plays)
       : element('span', { class: 'wb-b' + (k === cfg.never ? ' pinned' : ''), title: BAR_BUTTONS[k][0], dataset: { k }, html: k === 'chat' ? icon.plus : icon[BAR_BUTTONS[k][2]] || '' })),
     element('span', { class: 'wb-b', title: 'More' }, '⋯'), element('span', { class: 'wb-b', html: icon.close }));
-  if (anim){ glide(list, rows, 'y'); glide(preview, btns, 'x'); }
-  movedK = null;
+}
+function renderWindowsPane(){
+  if (!list) return;
+  $('#barNameStream').checked = settings.flag('barNameStream', true);
+  $('#barNameChat').checked = settings.flag('barNameChat', true);
+  barList.render();
 }
 // Drag a row: it goes before (or after) another one
 function moveButton(k, to, after){
   const cfg = barButtons(), order = cfg.order.filter(x => x !== k);
   order.splice(order.indexOf(to) + (after ? 1 : 0), 0, k);
-  cfg.order = order; movedK = k; saveBar(cfg);
+  cfg.order = order; saveBar(cfg);
 }
 
 // What this part does as the page starts (app.js runs each part's init(), in the order it lists).
 function init(){
   list = $('#wbList'); preview = $('#wbPreview');
   if (!list) return;
+  barList = orderList(list, {
+    keys: () => { const cfg = barButtons(); return cfg.order.filter(k => k !== cfg.never).concat(cfg.never ? [cfg.never] : []); },
+    row: k => { const [name, whereIs, ico] = BAR_BUTTONS[k]; return { name, sub: typeof whereIs === 'function' ? whereIs() : whereIs, icon: icon[ico] }; },
+    choices: CHOICES, choiceOf: k => choiceOf(barButtons(), k), pinned: k => barButtons().never === k, pinnedSub: 'next to ⋯, always on the bar',
+    label: name => `${name}: in the ⋯ menu`, cmd: (k, v) => `bar.${k}.${v}`, choose: setChoice, move: moveButton, preview, drawPreview
+  });
   $('#barNameStream').addEventListener('change', e => { settings.set('barNameStream', e.target.checked); store.changed('barButtons'); });
   $('#barNameChat').addEventListener('change', e => { settings.set('barNameChat', e.target.checked); store.changed('barButtons'); });
   $('#wbReset').onclick = resetBar;

@@ -29,6 +29,7 @@ import { settings } from '../shared/settings.js';
 import { store } from '../shared/store.js';
 import { stopWinTimer, winTimer } from '../shared/timers.js';
 import { KICK_CMD_JS } from '../sites/kick/commands.js';
+import { applyKickChat } from '../sites/kick/options.js';
 import { applyChatView } from '../sites/youtube/options.js';
 import { chatLoginCheck } from '../toolbar/login-lost.js';
 import { mountCapture, openCapturePicker } from './capture.js';
@@ -179,6 +180,7 @@ function mountView(w){
       if (w.kind === 'chat') focusBoxNow(w);                 // Tab switched to it while it loaded (windows/frames.js)
       if (w.kind === 'chat') chatLoginCheck(w);              // does it show you signed out, though the app has your login? (toolbar/login-lost.js)
       applyChatView(w);
+      if (w.kind === 'chat') applyKickChat(w, frame);         // Settings › Kick: quick emotes and the activity island (sites/kick/options.js)
     });
   }
 }

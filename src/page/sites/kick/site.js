@@ -137,6 +137,11 @@ const kick = new Site({   // (what each slot is for, and its default: sites/adap
   likes: null,           // a like button on its streams (null: none)
   pastStreams: true,     // a profile's history has its past broadcasts too (main/profiles.js reads them)
   chatCommands: KICK_COMMANDS,   // its chat's commands, for ALL's / list (above)
+  settingWords: { kickQuickEmotes: 'always show quick emotes', kickIsland: 'improved activity island', kickIslandPins: 'island: new pins open',
+    kickIslandPredictions: 'island: new predictions open', kickIslandPolls: 'island: new polls open', kickIslandGifts: 'island: pinned gifts show',
+    kickIslandGiftsAgain: 'island: again for each new gift', kickIslandPinLines: 'island: pinned message lines', kickIslandPinnedBy: 'island: who pinned it',
+    kickIslandModButtons: 'island: Unpin and Manage', kickIslandBoard: 'island: leaderboard opens on', kickIslandCompact: 'island: compact',
+    kickIslandBar: 'island: bar icons' },   // (Settings › Sync's History)
   liveCommands: null,   // (its list can't be read from its page without typing / in it: npm run check:commands checks the copy)
   // A name in ALL (chat/all-chat.js) as its own chat shows it: m a message (feed-parse.js), light whether the app's
   // theme is light, look what the site's chat page says about its colours (YouTube's: youtube.js). -> { color, bg? }
@@ -188,8 +193,17 @@ const kick = new Site({   // (what each slot is for, and its default: sites/adap
     : /^\\/[^/]+\\/offline\\/?$/i.test(location.pathname) ? 'offline' : 'ok')()`,
   // Its popout chat places a user's card (click a name) to the left of the chat, as on kick.com, which is off
   // the window's left edge here. Keep it inside the window.
+  // Settings › Kick (options.js) marks its page: data-kmv-qe, Always show quick emotes (Kick hides their row while the
+  // chat box isn't focused); data-kmv-island, the improved activity island (in-site/island.js) instead of Kick's own,
+  // which shows only while its detail page is open (a card pressed), and ours hides then; data-kmv-quiet, Kick's kept
+  // out of sight while the app presses Unpin on it.
   chatCss: `#user-identity { left: 0 !important; right: auto !important; width: min(356px, 100vw) !important;
-  max-height: 100vh !important; overflow-y: auto !important; }`,
+  max-height: 100vh !important; overflow-y: auto !important; }
+  html[data-kmv-qe] div:has(> #quick-emotes-holder) { display: block !important; }
+  html[data-kmv-island] [data-island]:not(:has([data-detail])) { display: none !important; }
+  html[data-kmv-island]:has([data-island] [data-detail]) #kmv-island { display: none !important; }
+  html[data-kmv-quiet] [data-island] { display: none !important; }
+  html[data-kmv-quiet] #kmv-island { display: block !important; }`,
   // Its chat box's empty text (Settings > Chat > Channel name in chat boxes, in-site/chat-name.js): the box, the
   // element showing the text, the box's attributes with the same text, and the site's usual text (only that one
   // changes: a box that says something else, like followers-only or slow mode, says why you can't chat).

@@ -37,6 +37,7 @@ How to use every part of the app. The same pages are in the app: Settings › Gu
 - [Connected apps (Pear Drops)](pear-drops.md): Link with Pear Drops, which collects your Kick drops.
 - [Chrome extensions](extensions.md): Add Chrome extensions to chats and streams.
 - [YouTube](youtube.md): Skipping ads, YouTube's cookie question, liking streams and the optional API key.
+- [Kick's chat](kick-chat.md): Kick's quick emotes always shown, and an improved activity island at the top of Kick's chat.
 
 ## The app
 - [Settings](settings.md): Where everything in Settings is.
