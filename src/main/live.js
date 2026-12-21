@@ -29,12 +29,16 @@ const decodeHtml = s => String(s || '').replace(/&amp;/g, '&').replace(/&quot;/g
 // the notification has it), otherwise later, one at a time.
 // A check that never answers (a dead connection after sleep, a stuck page) would stop its loop for good, so
 // each batch gets batchTimeoutMs and each single check oneTimeoutMs: after that it counts as no answer.
+// Something that goes wrong in a pass (a check, onStatus, onWentLive) is told to onError(err), and the loop goes on: an
+// error used to end its loop, and nothing was checked again until a channel was added or the computer woke up.
 // auto: false (for tests) never starts the loops; run passes with _batchPass / _onePass.
-function createLiveWatcher({ fetchChannel, fetchBatch, onStatus, onWentLive, intervalMs = 60000, batchIntervalMs = intervalMs, spacingMs = 1200,
+function createLiveWatcher({ fetchChannel, fetchBatch, onStatus, onWentLive, onError, intervalMs = 60000, batchIntervalMs = intervalMs, spacingMs = 1200,
   batchTimeoutMs = 5 * 60e3, oneTimeoutMs = 60e3, now = () => Date.now(), sleep, auto = true }) {
   const wait = sleep || (ms => new Promise(r => setTimeout(r, ms)));
   let list = [], state = new Map(), stopped = false, oneByOne = [], needTitle = new Set();
   const loops = [];
+  const report = e => { try { onError && onError(e); } catch {} };
+  const tell = (fn, ...args) => { try { fn && fn(...args); } catch (e) { report(e); } };   // the app's side: never stops a pass
 
   function setChannels(channels) {
     const next = [...new Set((channels || []).map(normCh).filter(validCh))];
@@ -61,7 +65,7 @@ function createLiveWatcher({ fetchChannel, fetchBatch, onStatus, onWentLive, int
     } else needTitle.delete(slug);
     state.set(slug, next);
     // Only a real offline -> live change notifies (not channels that were already live when the app started).
-    if (next.live && prev && !prev.live) onWentLive && onWentLive(slug, next);
+    if (next.live && prev && !prev.live) tell(onWentLive, slug, next);
   }
   const fetchOne = slug => withTimeout(Promise.resolve().then(() => fetchChannel(slug)), oneTimeoutMs, null).catch(() => null);
 
@@ -82,7 +86,7 @@ function createLiveWatcher({ fetchChannel, fetchBatch, onStatus, onWentLive, int
       apply(slug, use);
     }
     oneByOne = (r.rest || []).filter(c => list.includes(c));
-    onStatus && onStatus(snapshot());
+    tell(onStatus, snapshot());
     if (oneByOne.some(c => !before.includes(c) || !state.has(c)) || needTitle.size) slow.poke();   // new to the one-at-a-time list: don't wait for its next round
   }
   async function onePass() {
@@ -91,7 +95,7 @@ function createLiveWatcher({ fetchChannel, fetchBatch, onStatus, onWentLive, int
       if (stopped) return;
       if (!list.includes(slug)) continue;
       apply(slug, await fetchOne(slug));
-      onStatus && onStatus(snapshot());
+      tell(onStatus, snapshot());
       await wait(spacingMs);
     }
   }
@@ -103,7 +107,7 @@ function createLiveWatcher({ fetchChannel, fetchBatch, onStatus, onWentLive, int
       l.running = true;
       try {
         while (!stopped) {
-          await pass();
+          try { await pass(); } catch (e) { report(e); }
           if (l.again) { l.again = false; continue; }      // poked during the pass: go again now, not in a minute
           await new Promise(r => { l.wake = r; l.timer = setTimeout(r, ms); });
           l.wake = null;
