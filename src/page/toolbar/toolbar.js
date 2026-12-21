@@ -12,7 +12,7 @@ import { spotlight } from '../layout/spotlight.js';
 import { pushMyName, renderMentions } from '../panels/bell/all-notifications.js';
 import { bellVars, mentOn, myNameOn, renderBell, seeBell, setMyName } from '../panels/bell/bell.js';
 import { channelVars, gotLive, liveNote, liveNow, loadSavedProfiles, notifyAll, persistSaved, renderSaved, saved,
-  savedTab, sendWatch } from '../panels/channels/channels.js';
+  savedTab, sendWatch, updateSavedBadge } from '../panels/channels/channels.js';
 import { follows, followsApi, loadFollows } from '../panels/channels/follow-suggestions.js';
 import { addPlat, openBoxVars, openFromBox } from '../panels/channels/open-box.js';
 import { syncAlertControls } from '../panels/settings/alerts.js';
@@ -243,7 +243,7 @@ function init(){
       openEach(liveNow());
       if (colsMode) columnsLayout(); else if (lastLayout === 'chatfocus') chatFocusLayout(); else if (lastLayout === 'stage') chatStageLayout(); else if (lastLayout === 'rail') chatRailLayout(); else autoLayout();
     };
-    setInterval(() => { if (!$('#savedPanel').hidden) renderSaved(); }, 30000);   // keep "checked x min ago" fresh
+    setInterval(() => { if (!$('#savedPanel').hidden) renderSaved(); else updateSavedBadge(); }, 30000);   // keep "checked x min ago" (and stale) fresh
     sendWatch();
   }
   // The bell: the main window's (opening it shows the tab it was on; its rows lose their "new" mark next time).
