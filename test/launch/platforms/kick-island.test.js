@@ -1,0 +1,189 @@
+// Settings › Kick in the real desktop app: Always show quick emotes, and the improved activity island drawn in a Kick
+// chat instead of Kick's own: its cards, Unpin (pressing Kick's own, out of sight), Manage, a card opening Kick's own page,
+// and Kick's own island when its data can't be read. The chat is a stand-in page (see app.js) given a copy of the parts
+// of Kick's chat the app uses: its island, its quick emotes, and its React Query cache, reached through a React fiber.
+const test = require('node:test');
+const { launchApp, inView, viewLoaded, assert, openChannel, setMode } = require('../app');
+
+const T = { timeout: 90000 };
+let a;
+test.before(async () => {
+  a = await launchApp();
+  await setMode(a.win, 'chat');
+  await openChannel(a.win, 'alpha');
+  await viewLoaded(a.win, 'alpha', 'chat', /popout\/alpha\/chat/);
+  await kick();
+});
+test.after(async () => { if (a) { assert.deepEqual(a.errors, [], 'the page had no errors'); await a.close(); } });
+
+const until = async (fn, ms = 8000) => { const end = Date.now() + ms; for (;;) { const v = await fn(); if (v) return v; if (Date.now() > end) throw new Error('timed out waiting'); await new Promise(r => setTimeout(r, 150)); } };
+const chat = (fn, arg) => inView(a.win, 'alpha', 'chat', fn, arg);
+// Kick's chat, as much of it as the app uses. Its cache: window.__entries ([queryKey, data, dataUpdatedAt]); __notify()
+// tells the island it changed. Pressing a card's activity opens Kick's detail page; its Unpin removes the pin.
+const kick = (fiber = true) => chat(fiber => {
+  document.body.innerHTML = `<div id="col" style="display:flex;flex-direction:column;width:340px;height:600px">
+    <div data-island style="display:flex;height:60px;background:#222"><div data-header><h2>Chat</h2><button aria-label="Show active chatters"><svg data-ds-icon="PeopleGroup"></svg></button></div>
+      <button data-activity="pinned_message">Pinned message</button><button data-activity="prediction">Prediction</button></div>
+    <div data-chat-entries style="flex:1"><div id="chatroom-messages"></div></div>
+    <div id="chatroom-footer"><div class="qe" style="display:none"><div id="quick-emotes-holder">emotes</div></div><div data-testid="chat-input" contenteditable="true"></div></div></div>`;
+  const now = Date.now();
+  window.__entries = [
+    [['Channel', 'me', 'alpha'], { data: { is_moderator: true } }, now],
+    [['ChatHistory', 'getMessagesByChannel', 1, null], { data: { pinned_message: { message: { id: 'm1', content: 'Tournament at 6pm', created_at: new Date(now - 60000).toISOString(),
+      sender: { username: 'night_owl', identity: { color: '#53fc18', badges: [] } } }, pinned_by: { username: 'river_stone', identity: { color: '#7fd0ff', badges: [{ type: 'moderator' }] } } } } }, now],
+    [['Prediction', 'getLatestChannelPrediction', 'alpha'], { data: { prediction: { id: 'p1', title: 'Who wins?', state: 'ACTIVE', created_at: new Date(now).toISOString(), duration: 300,
+      outcomes: [{ id: 'a', title: 'Blue', total_vote_amount: 300 }, { id: 'b', title: 'Red', total_vote_amount: 100 }] } } }, now],
+    [['WebChannel', 'getSubscriptionsLeaderboard', 1], { data: { gifts: [{ username: 'mossy_rock', quantity: 9 }], gifts_week: [{ username: 'tall_tree', quantity: 2 }], gifts_month: [] } }, now]
+  ];
+  let listener = () => {};
+  window.__notify = () => listener();
+  const cache = { getAll: () => window.__entries.map(([queryKey, data, dataUpdatedAt]) => ({ queryKey, state: { data, dataUpdatedAt } })), subscribe: fn => { listener = fn; return () => {}; } };
+  const island = document.querySelector('[data-island]');
+  if (fiber) island.__reactFiber$test = { memoizedProps: {}, return: { memoizedProps: { client: { getQueryCache: () => cache } }, return: null } };
+  window.__presses = [];
+  island.querySelector('[aria-label="Show active chatters"]').onclick = () => window.__presses.push('chatters');
+  island.querySelectorAll('[data-activity]').forEach(b => { b.onclick = () => {
+    window.__presses.push(b.dataset.activity);
+    const d = document.createElement('div'); d.dataset.detail = '';
+    d.innerHTML = '<div data-detail-header><button aria-label="Back">←</button><h3>Detail</h3></div><div data-testid="pinned-message-content">Tournament at 6pm</div>'
+      + (b.dataset.activity === 'pinned_message' ? '<div><button>Unpin</button></div>' : '');
+    d.querySelector('[aria-label=Back]').onclick = () => d.remove();
+    const u = [...d.querySelectorAll('button')].find(x => x.textContent === 'Unpin');
+    if (u) u.onclick = () => { window.__presses.push('unpin'); window.__entries.splice(1, 1); window.__notify(); };
+    island.append(d);
+  }; });
+  // whether Kick's island was ever shown while the app pressed Unpin on it
+  window.__seen = false;
+  new MutationObserver(() => { if (document.documentElement.hasAttribute('data-kmv-quiet') && getComputedStyle(island).display !== 'none') window.__seen = true; })
+    .observe(island, { childList: true, subtree: true });
+}, fiber);
+const shadow = fn => chat(src => { const r = document.getElementById('kmv-island')?.shadowRoot; return r ? new Function('r', 'return (' + src + ')(r)')(r) : null; }, fn.toString());
+const display = sel => chat(sel => { const e = document.querySelector(sel); return e ? getComputedStyle(e).display : null; }, sel);
+const flip = id => a.win.evaluate(id => document.getElementById(id).click(), id);
+
+test('Always show quick emotes: on to start with, the row Kick hides while the box isn\'t focused stays; off, Kick\'s own way', T, async () => {
+  await until(async () => (await display('.qe')) === 'block');
+  await a.win.evaluate(() => window.openSettings('kick'));
+  assert.equal(await a.win.isChecked('#kickQuickEmotes'), true);
+  await flip('kickQuickEmotes');
+  await until(async () => (await display('.qe')) === 'none');
+  assert.equal(await a.win.evaluate(() => localStorage.getItem('kickMultiview.kickQuickEmotes')), '0');
+  await flip('kickQuickEmotes');
+  await until(async () => (await display('.qe')) === 'block');
+});
+
+test('the improved island: off to start with (Kick\'s own shows); on, it replaces Kick\'s with the pin and the prediction open and stacked', T, async () => {
+  await a.win.click('#kickTabs [data-t=island]');
+  assert.equal(await a.win.isChecked('#kickIsland'), false);
+  assert.equal(await display('[data-island]'), 'flex');
+  assert.equal(await chat(() => !!document.getElementById('kmv-island')), false);
+  assert.ok(await a.win.isVisible('#kickIslandOff'), 'the note to turn it on');
+  await a.win.click('#kickIslandOn');
+  assert.equal(await a.win.isChecked('#kickIsland'), true);
+  assert.ok(await a.win.isHidden('#kickIslandOff'));
+  await until(() => shadow(r => r.querySelectorAll('.card').length === 2));
+  assert.equal(await display('[data-island]'), 'none', 'Kick\'s own is hidden');
+  assert.deepEqual(await chat(() => { const h = document.getElementById('kmv-island'); return [h.nextElementSibling.hasAttribute('data-island'), getComputedStyle(h).display]; }), [true, 'block'], 'ours sits where Kick\'s was');
+  assert.deepEqual(await shadow(r => [...r.querySelectorAll('.hdr .ib')].map(b => b.dataset.part)), ['icon icon-board', 'icon icon-chatters', 'icon icon-predict', 'icon icon-pin']);
+  assert.match(await shadow(r => r.querySelectorAll('.card')[0].innerText.replace(/\s+/g, ' ').trim()), /^Sent by night_owl Unpin Tournament at 6pm Pinned by river_stone at \d/);
+  assert.match(await shadow(r => r.querySelectorAll('.card')[1].innerText.replace(/\s+/g, ' ')), /Prediction · [45]:\d\d left Manage Who wins\? Blue 75% Red 25%/);
+});
+
+test('⌃ hides a card for you, its icon brings it back; the leaderboard opens under the bar with the cards hidden, and Esc closes it', T, async () => {
+  await shadow(r => r.querySelector('.card-pin .x, [data-part~="card-pin"] .x').click());
+  await until(() => shadow(r => r.querySelectorAll('.card').length === 1));
+  assert.equal(await shadow(r => !!r.querySelector('[data-part~="icon-pin"] .dot')), true, 'its icon keeps a dot');
+  await shadow(r => r.querySelector('[data-part~="icon-pin"]').click());
+  await until(() => shadow(r => r.querySelectorAll('.card').length === 2));
+  await shadow(r => r.querySelector('[data-part~="icon-board"]').click());
+  await until(() => shadow(r => !!r.querySelector('.ov')));
+  assert.equal(await shadow(r => r.querySelectorAll('.card').length), 0);
+  assert.deepEqual(await shadow(r => [...r.querySelectorAll('.seg button')].map(b => b.textContent)), ['Weekly', 'Monthly', 'All time']);
+  assert.equal(await shadow(r => r.querySelector('.lb').innerText.replace(/\s+/g, ' ').trim()), '1 tall_tree 2');
+  await shadow(r => [...r.querySelectorAll('.seg button')].find(b => b.textContent === 'All time').click());
+  await until(() => shadow(r => r.querySelector('.lb') && r.querySelector('.lb').innerText.includes('mossy_rock')));
+  await chat(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  await until(() => shadow(r => !r.querySelector('.ov') && r.querySelectorAll('.card').length === 2));
+  await shadow(r => r.querySelector('[data-part~="icon-chatters"]').click());
+  assert.deepEqual(await chat(() => window.__presses), ['chatters'], 'Active chatters is Kick\'s own button');
+});
+
+test('pressing a card opens Kick\'s own page for it, which shows instead of ours until its Back', T, async () => {
+  await shadow(r => r.querySelector('[data-part~="card-predict"] .q').click());
+  await until(async () => (await display('#kmv-island')) === 'none');
+  assert.equal(await display('[data-island]'), 'flex');
+  await chat(() => document.querySelector('[data-detail] [aria-label=Back]').click());
+  await until(async () => (await display('#kmv-island')) === 'block');
+  assert.equal(await display('[data-island]'), 'none');
+});
+
+test('Manage on the prediction opens the app\'s prediction window; Unpin asks in the card, then presses Kick\'s own Unpin out of sight', T, async () => {
+  await shadow(r => r.querySelector('[data-part~="card-predict"] [data-part~="mod"]').click());
+  await a.win.waitForSelector('#stage .win.chat .kpred');
+  await a.win.evaluate(() => document.querySelector('#stage .win.chat .kpred .kcmd-x').click());   // Settings is still open over it
+  await a.win.waitForSelector('#stage .win.chat .kpred', { state: 'detached' });
+  await shadow(r => r.querySelector('[data-part~="card-pin"] [data-part~="mod"]').click());
+  await until(() => shadow(r => !!r.querySelector('.confirm')));
+  assert.equal(await shadow(r => r.querySelector('.confirm b').textContent), 'Unpin for everyone?');
+  await shadow(r => [...r.querySelectorAll('.confirm button')].find(b => b.textContent === 'Cancel').click());
+  await until(() => shadow(r => !r.querySelector('.confirm')));
+  await shadow(r => r.querySelector('[data-part~="card-pin"] [data-part~="mod"]').click());
+  await shadow(r => [...r.querySelectorAll('.confirm button')].find(b => b.textContent === 'Unpin').click());
+  await until(() => shadow(r => r.querySelectorAll('.card').length === 1));
+  assert.deepEqual((await chat(() => window.__presses)).slice(-2), ['pinned_message', 'unpin']);
+  assert.equal(await chat(() => window.__seen), false, 'Kick\'s island never showed meanwhile');
+  await until(async () => (await chat(() => !document.querySelector('[data-detail]') && !document.documentElement.hasAttribute('data-kmv-quiet'))));
+  assert.equal(await shadow(r => !!r.querySelector('[data-part~="icon-pin"]')), false, 'no pin: no icon');
+});
+
+test('a viewer sees who sent a pin, not who pinned it, and no mod buttons; compact makes it smaller', T, async () => {
+  await kick();
+  await chat(() => { window.__entries[0][1].data.is_moderator = false; window.__notify(); });
+  await until(() => shadow(r => r.querySelectorAll('.card').length === 2 && !r.querySelector('[data-part~="mod"]')));
+  assert.equal(await shadow(r => !!r.querySelector('[data-part~="by"]')), false);
+  assert.match(await shadow(r => r.querySelector('[data-part~="sent"]').textContent), /^Sent by night_owl$/);
+  const tall = await chat(() => document.getElementById('kmv-island').offsetHeight);
+  await flip('kickIslandCompact');
+  await until(async () => (await chat(() => document.getElementById('kmv-island').offsetHeight)) < tall);
+  await flip('kickIslandCompact');
+});
+
+test('without Kick\'s data (its page changed), Kick\'s own island stays', T, async () => {
+  await chat(() => { delete window.__kmvIsland; document.getElementById('kmv-island')?.remove(); document.documentElement.removeAttribute('data-kmv-island'); });
+  await a.win.evaluate(() => { const v = document.querySelector('#stage .win.chat webview'); v.reload(); });
+  await viewLoaded(a.win, 'alpha', 'chat', /popout\/alpha\/chat/);
+  await a.win.waitForTimeout(800);
+  await kick(false);
+  await a.win.waitForTimeout(2500);
+  assert.equal(await display('[data-island]'), 'flex');
+  assert.equal(await chat(() => !!document.getElementById('kmv-island') || document.documentElement.hasAttribute('data-kmv-island')), false);
+});
+
+test('Settings › Kick › Activity island: the preview, as a mod or a viewer, lights what a setting changes; Bar icons: two Never in ⋯ at most', T, async () => {
+  const w = a.win;
+  await w.evaluate(() => window.openSettings('kick', { sub: 'island' }));
+  const pv = fn => w.evaluate(src => new Function('r', 'return (' + src + ')(r)')(document.getElementById('kickIslandPreview').shadowRoot), fn.toString());
+  assert.equal(await pv(r => r.querySelectorAll('.card').length), 2, 'the pin and the prediction');
+  assert.equal(await pv(r => !!r.querySelector('[data-part~="by"]')), true);
+  await w.click('#kickPreviewWho [data-who=viewer]');
+  assert.equal(await pv(r => !!r.querySelector('[data-part~="by"]') || !!r.querySelector('[data-part~="mod"]')), false, 'a viewer');
+  await w.hover('#settingsDlg [data-hl=by]');
+  assert.equal(await pv(r => r.querySelector('.kmv-hl') && r.querySelector('.kmv-hl').dataset.part), 'by', 'pointing at Who pinned it lights it (shown as a mod)');
+  await w.hover('#settingsDlg [data-hl=panel-board]');
+  assert.equal(await pv(r => !!r.querySelector('.ov.board')), true, 'the leaderboard, open');
+  await w.hover('#settingsDlg #kickPreviewWho');
+  assert.equal(await pv(r => !!r.querySelector('.kmv-hl')), false);
+  // Bar icons
+  await w.click('#kickIslandTabs [data-t=bar]');
+  const choice = k => w.evaluate(k => document.querySelector(`#kickBarList [data-k="${k}"] .seg button.on`).dataset.cmd.split('.').pop(), k);
+  assert.deepEqual([await choice('pin'), await choice('predict'), await choice('chatters')], ['never', 'never', 'room']);
+  await w.click('#kickBarList [data-k="board"] [data-cmd="kickbar.board.never"]');
+  assert.deepEqual([await choice('board'), await choice('predict'), await choice('pin')], ['never', 'room', 'never'], 'a third moves the first back to When out of room');
+  const bar = () => w.evaluate(() => [...document.getElementById('kickBarPreview').shadowRoot.querySelectorAll('.hdr .ib')].map(b => b.dataset.part.split('-').pop()));
+  assert.deepEqual(await bar(), ['goals', 'gifts', 'chatters', 'predict', 'board', 'pin']);
+  await w.evaluate(() => { const s = document.getElementById('kickBarWidth'); s.value = 200; s.dispatchEvent(new Event('input')); });
+  assert.deepEqual(await bar(), ['predict', 'board', 'pin', 'more'], 'narrow: folded into ⋯ from the left, ⋯ last');
+  await w.click('#kickBarReset');
+  assert.deepEqual([await choice('board'), await choice('predict'), await choice('pin')], ['room', 'never', 'never']);
+  assert.equal(await w.evaluate(() => localStorage.getItem('kickMultiview.kickIslandBar')), null);
+});
