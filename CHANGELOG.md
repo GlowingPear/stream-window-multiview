@@ -2,7 +2,10 @@
 
 Stream Multiview is in beta, so versions start with 0. Every update raises the last number (0.2.9 → 0.2.10 → 0.2.11 …). The middle number only goes up for a big milestone (0.2 → 0.3). Version 1.0 will be the first finished release.
 
-## 0.4.48 (current)
+## 0.4.49 (current)
+- Live checks keep going after an error, and Channels says when they're out of date
+
+## 0.4.48
 - Pear Drops can open Connected apps here, and its card opens Pear Drops
 
 ## 0.4.47
