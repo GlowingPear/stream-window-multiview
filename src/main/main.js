@@ -139,6 +139,8 @@ for (const level of ['warn', 'error']) {
   console[level] = (...args) => { was(...args); try { devError('main', '', args.map(errText).join(' ')); } catch {} };
 }
 process.on('uncaughtExceptionMonitor', e => devError('main', 'crash', errText(e)));
+// A promise that fails with nothing waiting for it: Electron only prints it, so it never reached the error log
+process.on('unhandledRejection', e => devError('main', 'unhandled', errText(e)));
 // A page that stops answering or crashes, and a helper process that dies (the GPU's: every stream's picture stops),
 // for finding out why streams froze.
 const pageName = wc => {
@@ -994,8 +996,9 @@ const watcher = createLiveWatcher({
   fetchChannel: fetchAny,
   fetchBatch: liveBatch,
   batchIntervalMs: 30000,   // batched checks are cheap: Kick (1-4 requests on your login) and Twitch (1) every 30 s
-  onStatus: snap => { recordLive(snap); profQueue.sawLive(snap); mainWin?.webContents.send('live:status', snap); },
-  onWentLive: notifyLive
+  onStatus: snap => { mainWin?.webContents.send('live:status', snap); recordLive(snap); profQueue.sawLive(snap); },   // the page first: it shows the checks
+  onWentLive: notifyLive,
+  onError: e => devError('main', 'live checks', errText(e))   // and the checks go on (live.js)
 });
 mainIpc.on('live:watch', (_e, data) => {
   const d = data || {};

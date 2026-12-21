@@ -164,11 +164,22 @@ function checkAutoOpen(){
   if (alerts.live.popup !== false && !dndOn()) flash(`Opened ${opened.map(nameOf).join(', ')} (just went live)`, true);
 }
 function fmtViewers(n){ if (n == null) return ''; n = Number(n) || 0; return n >= 1000 ? (n / 1000).toFixed(n >= 100000 ? 0 : 1).replace(/\.0$/, '') + 'K' : String(n); }
+// When the app last heard who's live (the newest check of any saved channel), and that time when it's so long ago that
+// "live now" would be a guess: the checks are every 30 s, so 10 minutes without an answer means they aren't getting any.
+const STALE = 10 * 60e3;
+function lastChecked(){ const c = Object.values(liveInfo).map(i => i.checked || 0); return c.length ? Math.max(...c) : 0; }
+function staleSince(){ const t = lastChecked(); return DESKTOP && t && Date.now() - t > STALE ? t : 0; }
+function clockAt(t){
+  const d = new Date(t), today = d.toDateString() === new Date().toDateString();
+  return d.toLocaleString([], today ? { hour: '2-digit', minute: '2-digit' } : { weekday: 'short', hour: '2-digit', minute: '2-digit' });
+}
 function updateSavedBadge(){
   const b = $('#savedBtn'); if (!b) return;
-  const n = liveCount(), badge = b.querySelector('.sv-badge');
+  const n = liveCount(), badge = b.querySelector('.sv-badge'), old = staleSince();
   badge.hidden = !n; badge.querySelector('b').textContent = n || '';
-  badge.title = n ? `${n} saved channel${n > 1 ? 's' : ''} live now` : '';
+  badge.classList.toggle('stale', !!old);
+  badge.title = !n ? '' : old ? `${n} saved channel${n > 1 ? 's were' : ' was'} live at ${clockAt(old)}: no answer from the live checks since`
+    : `${n} saved channel${n > 1 ? 's' : ''} live now`;
 }
 // Names and pictures for the saved list, from what the app knows about each channel (src/main/profiles.js)
 let svProf = {};
@@ -204,9 +215,10 @@ function renderSaved(){
   const st = $('#liveStatus');
   const entries = savedEntries(), n = entries.filter(entryLive).length;
   if (st){
-    const checked = Object.values(liveInfo).map(i => i.checked || 0);
-    const last = checked.length ? Math.max(...checked) : 0;
+    const last = lastChecked(), old = staleSince();
+    st.classList.toggle('stale', !!(saved.length && old));
     st.textContent = !saved.length ? '' : !DESKTOP ? `${entries.length} saved` : !last ? 'Checking who is live…'
+      : old ? `Couldn't check since ${clockAt(old)} · ${n ? `${n} ${n > 1 ? 'were' : 'was'} live then` : 'nobody was live then'}`
       : `${n ? n + ' live now' : 'Nobody live right now'} · checked ${Math.max(0, Math.round((Date.now() - last) / 60000)) || '<1'} min ago`;
   }
   const nb = $('#spLive');
@@ -383,4 +395,5 @@ function init(){
 
 export { autoFit, autoOpen, channelRow, channelVars, fitOn, fmtViewers, gotLive, infoFor, init, isSaved, linkPair,
   liveInfo, liveNote, liveNow, loadSavedProfiles, notifyAll, notifyOff, persistSaved, renderSaved, saved, savedTab,
-  sendWatch, setAutoFit, setNotify, svHue, svInitials, svProf, tabPlat, toggleAutoOpen, toggleSaved };
+  sendWatch, setAutoFit, setNotify, svHue, svInitials, svProf, tabPlat, toggleAutoOpen, toggleSaved,
+  updateSavedBadge };

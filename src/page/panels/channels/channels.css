@@ -9,6 +9,7 @@
 .sp-title b{font-size:15px}
 #liveStatus{font-size:11px;color:var(--muted)}
 #liveStatus:empty{display:none}
+#liveStatus.stale{color:var(--danger)}
 .sp-notify{position:relative;flex:none;width:30px;height:30px;border-radius:8px;display:grid;place-items:center;cursor:pointer;
   color:var(--muted);border:1px solid var(--line2);background:var(--panel2)}
 .sp-notify[hidden]{display:none}
@@ -103,6 +104,7 @@
 .sv-badge{display:inline-flex;align-items:center;gap:4px;margin-left:4px;padding:1px 6px;border-radius:6px;font-size:11px;font-weight:700;
   color:#ff8080;background:color-mix(in srgb,#ff3b3b 16%,transparent)}
 .sv-badge i{width:6px;height:6px;border-radius:50%;background:#ff3b3b}
+.sv-badge.stale{opacity:.5}                    /* live at the last check, which is long ago (channels.js: staleSince) */
 .sp-foot{position:relative;display:flex;gap:6px;padding:10px 14px 14px;border-top:1px solid var(--line)}
 .sp-foot>.btn{flex:1 1 auto;min-width:0;height:32px;padding:0 10px;font-weight:600;overflow:hidden;text-overflow:ellipsis}
 .sp-foot>.btn[hidden]{display:none}

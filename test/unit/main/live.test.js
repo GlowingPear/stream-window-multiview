@@ -183,3 +183,49 @@ test('watcher: after a batch gets stuck, the checks keep running and "check now"
   w.stop();
   assert.equal(passes, 2, 'the batch loop runs again on "check now"');
 });
+
+test('watcher: an error in a pass is told to onError, and the loop checks again on its own', async () => {
+  let passes = 0, statuses = 0;
+  const errors = [];
+  const w = createLiveWatcher({ intervalMs: 600000, batchIntervalMs: 5, spacingMs: 0,
+    fetchBatch: list => { passes++; return { results: list.map(c => [c, info(passes > 1)]), rest: [] }; },
+    fetchChannel: async () => info(false),
+    onStatus: () => { if (++statuses === 1) throw new Error('profiles broke'); },
+    onError: e => errors.push(e.message) });
+  w.setChannels(['tw:alpha']);
+  for (let i = 0; i < 200 && passes < 3; i++) await new Promise(r => setTimeout(r, 5));
+  w.stop();
+  assert.ok(passes >= 3, 'the batch loop kept going after the error, without "check now"');
+  assert.deepEqual(errors, ['profiles broke']);
+  assert.equal(w.snapshot()['tw:alpha'].live, true, 'later answers still count');
+});
+
+test('watcher: a check, onWentLive or onError that throws never ends the pass', async () => {
+  const errors = [];
+  const w = createLiveWatcher({ auto: false, sleep: async () => {},
+    fetchBatch: async () => ({ results: [['tw:alpha', info(true)], ['tw:bravo', info(true)]], rest: ['kickone'] }),
+    fetchChannel: async () => info(true),
+    onWentLive: ch => { throw new Error('no notification for ' + ch); },
+    onError: e => { errors.push(e.message); throw new Error('the log broke too'); } });
+  w.setChannels(['tw:alpha', 'tw:bravo', 'kickone']);
+  w._state.set('tw:alpha', info(false)); w._state.set('tw:bravo', info(false));   // offline before: going live notifies
+  await w._batchPass();
+  assert.deepEqual(errors, ['no notification for tw:alpha', 'no notification for tw:bravo'], 'both went live, each error told');
+  assert.equal(w.snapshot()['tw:bravo'].live, true);
+  await w._onePass();
+  assert.equal(w.snapshot().kickone.live, true);
+});
+
+test('watcher: a pass that throws is told to onError and the loop waits for its next round', async () => {
+  const errors = [];
+  let passes = 0;
+  const w = createLiveWatcher({ intervalMs: 600000, batchIntervalMs: 5,
+    fetchBatch: () => { passes++; return { results: 5, rest: [] }; },   // results not a list: the pass itself throws
+    fetchChannel: async () => null,
+    onError: e => errors.push(e.name) });
+  w.setChannels(['tw:alpha']);
+  for (let i = 0; i < 200 && passes < 2; i++) await new Promise(r => setTimeout(r, 5));
+  w.stop();
+  assert.ok(passes >= 2, 'checked again after the error');
+  assert.ok(errors.length >= 1 && errors.every(n => n === 'TypeError'));
+});
