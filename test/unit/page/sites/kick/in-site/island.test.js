@@ -90,7 +90,7 @@ test('⌃ hides a card only until it\'s pressed again on its icon; a new one ope
   let r = run(d);
   r = run(d, cfg(), r.st, { type: 'hide', arg: 'pin' });
   assert.deepEqual(r.view.cards.map(c => c.kind), ['prediction', 'poll']);
-  assert.deepEqual(r.view.bar.items.find(i => i.k === 'pin'), { k: 'pin', on: false, dot: 'seen' }, 'seen: a grey dot');
+  assert.deepEqual(r.view.bar.items.find(i => i.k === 'pin'), { k: 'pin', on: false, dot: 'seen', tip: 'Show the pinned message' }, 'seen: a grey dot');
   r = run(d, cfg(), r.st);
   assert.ok(!r.view.cards.some(c => c.kind === 'pin'), 'stays hidden');
   r = run(d, cfg(), r.st, { type: 'icon', arg: 'pin' });
@@ -138,6 +138,22 @@ test('an icon\'s dot: green for something new you haven\'t seen, until its card 
   assert.equal(dot(hidden('none'), 'pin'), false);
   const gifts = run(d, cfg({ dotsSeen: 'none' }), run(d, cfg()).st, { type: 'icon', arg: 'gifts' });
   assert.equal(dot(gifts, 'gifts'), false, 'the gifts\' row, seen and hidden');
+});
+
+test('each icon\'s tooltip says what pressing it does, and "new" when it has a green dot', () => {
+  const d = read(cache(), NOW);
+  const tips = v => Object.fromEntries(v.bar.items.map(i => [i.k, i.tip]));
+  let r = run(d, cfg({ auto: { pin: true, prediction: true, poll: false, gifts: true } }));
+  assert.deepEqual(tips(r.view), { board: 'Leaderboard', goals: 'Goals', gifts: 'Hide pinned gifts', chatters: 'Active chatters',
+    predict: 'Hide the prediction and poll · new', pin: 'Hide the pinned message' });
+  r = run({ ...d, poll: null, chattersOpen: true }, cfg(), r.st, { type: 'icon', arg: 'board' });
+  assert.deepEqual([tips(r.view).board, tips(r.view).chatters, tips(r.view).predict], ['Close the leaderboard', 'Back to the chat', 'Hide the prediction']);
+  r = run(d, cfg(), r.st, { type: 'icon', arg: 'pin' });
+  assert.equal(tips(r.view).pin, 'Show the pinned message');
+  // ⋯: More, "something new" with a green dot, and Close while its menu is open
+  const narrow = cfg({ auto: { pin: false }, bar: { never: [], always: ['pin'] } });
+  assert.equal(run(d, narrow).view.bar.moreTip, 'More · something new');
+  assert.equal(run(d, narrow, {}, { type: 'more' }).view.bar.moreTip, 'Close the menu');
 });
 
 test('pinned gifts: their icon shows and hides the row; a new gift shows it again (with "again"), or only marks the icon', () => {

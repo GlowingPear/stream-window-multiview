@@ -119,6 +119,21 @@ test('⌃ hides a card for you (once seen, its icon\'s dot is grey, green or non
   await until(() => shadow(r => r.querySelector('.lb') && r.querySelector('.lb').innerText.includes('mossy_rock')));
   await chat(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
   await until(() => shadow(r => !r.querySelector('.ov') && r.querySelectorAll('.card').length === 2));
+  // Tooltips: the island's own, under the icon; through a redraw; gone on a press
+  const point = sel => shadow(new Function('r', `const e = r.querySelector('${sel}'), b = e.getBoundingClientRect();
+    e.dispatchEvent(new PointerEvent('pointerover', { bubbles: true, composed: true, clientX: b.x + 4, clientY: b.y + 4 }));`));
+  const tipText = () => shadow(r => { const t = r.querySelector('.tip'); return t && !t.hidden ? t.textContent : null; });
+  await point('[data-part~="icon-board"]');
+  assert.equal(await until(tipText), 'Leaderboard');
+  assert.ok(await shadow(r => { const t = r.querySelector('.tip').getBoundingClientRect(), b = r.querySelector('[data-part~="icon-board"]').getBoundingClientRect(); return t.top >= b.bottom && t.top - b.bottom < 12; }), 'under the icon');
+  await chat(() => window.__notify());
+  await a.win.waitForTimeout(300);
+  assert.equal(await tipText(), 'Leaderboard', 'still there after a redraw');
+  await point('[data-part~="icon-pin"]');
+  assert.equal(await until(tipText), 'Hide the pinned message');
+  await shadow(r => r.querySelector('[data-part~="icon-pin"]').dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, composed: true })));
+  assert.equal(await tipText(), null, 'a press hides it');
+  assert.equal(await shadow(r => r.querySelector('[data-part~="icon-pin"]').getAttribute('aria-label')), 'Pinned message', 'its name, for screen readers');
   // Active chatters: Kick's own list; its icon shows it's open, and closes it again, as does Esc
   const chatters = () => shadow(r => r.querySelector('[data-part~="icon-chatters"]').classList.contains('on'));
   await shadow(r => r.querySelector('[data-part~="icon-chatters"]').click());
@@ -204,6 +219,8 @@ test('Settings › Kick › Activity island: the preview, as a mod or a viewer, 
   assert.equal(await pv(r => r.querySelector('.kmv-hl') && r.querySelector('.kmv-hl').dataset.part), 'by', 'pointing at Who pinned it lights it (shown as a mod)');
   await w.hover('#settingsDlg [data-hl=panel-board]');
   assert.equal(await pv(r => !!r.querySelector('.ov.board')), true, 'the leaderboard, open');
+  await w.hover('#kickIslandPreview [data-part~="icon-goals"]');
+  assert.equal(await w.waitForFunction(() => { const t = document.getElementById('kickIslandPreview').shadowRoot.querySelector('.tip'); return t && !t.hidden && t.textContent; }).then(h => h.jsonValue()), 'Goals', 'the preview\'s icons have tooltips too');
   await w.hover('#settingsDlg #kickPreviewWho');
   assert.equal(await pv(r => !!r.querySelector('.kmv-hl')), false);
   // Bar icons
