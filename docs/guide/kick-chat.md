@@ -20,6 +20,7 @@ The activity island is the box at the top of Kick's chat with the pinned message
 - **Pinned messages** show who sent them, in 2 lines, 3 or all of it. Mods and the streamer also see who pinned it and when (**Who pinned it**), as on Kick.
 - **Unpin and Manage** (for mods): Unpin asks "Unpin for everyone?" in the card first. Manage on a prediction opens the app's prediction window; on a poll, Kick's own.
 - **Leaderboard and goals** open under the bar, as wide as it, with the cards hidden while one is open. Press its icon again, press Esc or press outside it to close it. The leaderboard has tabs for Gifted subs and KICKs, and for Weekly, Monthly and All time; **Leaderboard opens on** picks where it starts (the one you used last, to start with).
+- **Active chatters** opens Kick's own list of who's chatting, in place of the chat. Its icon stays lit while it's open; press it again, press Esc or press another icon to go back to the chat.
 - **Pinned gifts**: its icon shows and hides the row of pinned gifts. **Pinned gifts again for each new one** shows the row again when a new gift comes in.
 - **Compact** makes the bar and the cards smaller, so the chat gets more room. With nothing to show, the island is just its bar.
 

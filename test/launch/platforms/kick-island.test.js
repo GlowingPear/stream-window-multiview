@@ -41,7 +41,14 @@ const kick = (fiber = true) => chat(fiber => {
   const island = document.querySelector('[data-island]');
   if (fiber) island.__reactFiber$test = { memoizedProps: {}, return: { memoizedProps: { client: { getQueryCache: () => cache } }, return: null } };
   window.__presses = [];
-  island.querySelector('[aria-label="Show active chatters"]').onclick = () => window.__presses.push('chatters');
+  // Kick's active chatters list: its header's button turns into one back to the chat while it's open
+  const people = island.querySelector('[aria-label="Show active chatters"]');
+  people.onclick = () => {
+    window.__presses.push('chatters');
+    const back = document.createElement('button'); back.setAttribute('aria-label', 'Show live chat'); back.innerHTML = '<svg data-ds-icon="ChatOutline"></svg>';
+    back.onclick = () => { window.__presses.push('live chat'); back.replaceWith(people); };
+    people.replaceWith(back);
+  };
   island.querySelectorAll('[data-activity]').forEach(b => { b.onclick = () => {
     window.__presses.push(b.dataset.activity);
     const d = document.createElement('div'); d.dataset.detail = '';
@@ -89,7 +96,7 @@ test('the improved island: off to start with (Kick\'s own shows); on, it replace
   assert.match(await shadow(r => r.querySelectorAll('.card')[1].innerText.replace(/\s+/g, ' ')), /Prediction · [45]:\d\d left Manage Who wins\? Blue 75% Red 25%/);
 });
 
-test('⌃ hides a card for you (once seen, its icon\'s dot is grey, green or none as set), its icon brings it back; the leaderboard opens under the bar with the cards hidden, and Esc closes it', T, async () => {
+test('⌃ hides a card for you (once seen, its icon\'s dot is grey, green or none as set), its icon brings it back; the leaderboard opens under the bar with the cards hidden, and Esc closes it; Active chatters opens and closes Kick\'s list', T, async () => {
   await shadow(r => r.querySelector('.card-pin .x, [data-part~="card-pin"] .x').click());
   await until(() => shadow(r => r.querySelectorAll('.card').length === 1));
   const pinDot = () => shadow(r => { const e = r.querySelector('[data-part~="icon-pin"] .dot'); return e ? e.className : null; });
@@ -112,8 +119,26 @@ test('⌃ hides a card for you (once seen, its icon\'s dot is grey, green or non
   await until(() => shadow(r => r.querySelector('.lb') && r.querySelector('.lb').innerText.includes('mossy_rock')));
   await chat(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
   await until(() => shadow(r => !r.querySelector('.ov') && r.querySelectorAll('.card').length === 2));
+  // Active chatters: Kick's own list; its icon shows it's open, and closes it again, as does Esc
+  const chatters = () => shadow(r => r.querySelector('[data-part~="icon-chatters"]').classList.contains('on'));
   await shadow(r => r.querySelector('[data-part~="icon-chatters"]').click());
+  await until(chatters);
   assert.deepEqual(await chat(() => window.__presses), ['chatters'], 'Active chatters is Kick\'s own button');
+  await shadow(r => r.querySelector('[data-part~="icon-chatters"]').click());
+  await until(async () => !(await chatters()));
+  assert.deepEqual(await chat(() => window.__presses), ['chatters', 'live chat'], 'pressed again: Kick\'s button back to the chat');
+  await shadow(r => r.querySelector('[data-part~="icon-chatters"]').click());
+  await until(chatters);
+  await chat(() => document.body.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  await until(async () => !(await chatters()));
+  await shadow(r => r.querySelector('[data-part~="icon-chatters"]').click());
+  await until(chatters);
+  await shadow(r => r.querySelector('[data-part~="icon-board"]').click());
+  await until(async () => !(await chatters()) && await shadow(r => !!r.querySelector('.ov')));
+  assert.equal(await chat(() => window.__presses.at(-1)), 'live chat', 'another icon closes it too');
+  await chat(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
+  await until(() => shadow(r => !r.querySelector('.ov')));
+  await chat(() => { window.__presses = []; });
 });
 
 test('pressing a card opens Kick\'s own page for it, which shows instead of ours until its Back', T, async () => {

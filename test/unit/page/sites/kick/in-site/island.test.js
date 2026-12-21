@@ -183,6 +183,8 @@ test('the bar: icons with something to show, in your order, Never in ⋯ last; o
   const mine = run(d, cfg({ bar: { order: ['pin', 'chatters', 'board', 'goals', 'gifts', 'predict'], never: ['pin'], always: ['goals'], hidden: ['board'] } })).view;
   assert.deepEqual(keys(mine), ['chatters', 'gifts', 'predict', 'pin']);
   assert.deepEqual(mine.bar.menu.map(i => i.k), ['goals']);
+  const on = k => r => r.view.bar.items.find(i => i.k === k).on;
+  assert.deepEqual([on('chatters')(run(d)), on('chatters')(run({ ...d, chattersOpen: true }))], [false, true], 'Active chatters shows when Kick\'s list is open');
   const empty = run({ ...read([], NOW), chatters: false }).view;
   assert.deepEqual([empty.bar.items, empty.cards, empty.gifts, empty.bar.more], [[], [], null, false], 'nothing to show: just the bar');
   // ⋯ has a dot when something folded in it is new; the menu opens and its item runs and closes it

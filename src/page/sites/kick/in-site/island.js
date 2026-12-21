@@ -148,7 +148,8 @@ const kickIslandModel = (d, cfg, st0, now, width, act) => {
   const bar = cfg.bar || {}, never = bar.never || [], always = bar.always || [], hidden = bar.hidden || [];
   const order = (bar.order || []).filter(k => k in has);
   const shown = order.filter(k => has[k] && !hidden.includes(k));
-  const item = k => ({ k, on: k === 'pin' ? shownNow('pin') : k === 'predict' ? shownNow('prediction') || shownNow('poll') : k === 'gifts' ? giftsShown : st.panel === k,
+  const item = k => ({ k, on: k === 'pin' ? shownNow('pin') : k === 'predict' ? shownNow('prediction') || shownNow('poll') : k === 'gifts' ? giftsShown
+      : k === 'chatters' ? !!d.chattersOpen : st.panel === k,
     dot: k === 'pin' ? dotOf('pin') : k === 'predict' ? both(dotOf('prediction'), dotOf('poll'))
       : k === 'gifts' ? (giftsShown ? false : giftTop !== st.giftSeen ? 'new' : seenDot) : false });
   const fixed = shown.filter(k => never.includes(k)), menuOnly = shown.filter(k => always.includes(k));
@@ -429,6 +430,8 @@ function kickIslandAgent(cfg, read, model, draw, css, icons){
   const kickIsland = () => document.querySelector('[data-island]');
   const kickButton = kind => document.querySelector(`[data-island] button[data-activity="${kind}"]`);
   const chattersButton = () => { const s = document.querySelector('[data-island] [data-header] svg[data-ds-icon="PeopleGroup"]'); return s && s.closest('button'); };
+  // While Kick's active chatters list is open, its island's header has a button back to the chat instead
+  const liveChatButton = () => { const s = document.querySelector('[data-island] [data-header] svg[data-ds-icon="ChatOutline"]'); return s && s.closest('button'); };
   if (!S.started){
     S.started = true;
     try { S.st = JSON.parse(localStorage.getItem('kmvIsland') || '{}') || {}; } catch { S.st = {}; }
@@ -470,7 +473,8 @@ function kickIslandAgent(cfg, read, model, draw, css, icons){
       try {
         const now = Date.now();
         d = S.read(S.qc.getQueryCache().getAll().map(q => [q.queryKey, q.state && q.state.data, q.state && q.state.dataUpdatedAt]), now);
-        d.chatters = !!chattersButton();
+        d.chattersOpen = !!liveChatButton();
+        d.chatters = d.chattersOpen || !!chattersButton();
         const r = S.model(d, c, S.st, now, S.host.clientWidth || isl.clientWidth || 320, act);
         S.st = r.st; S.save();
         const sig = JSON.stringify(r.view);
@@ -504,7 +508,14 @@ function kickIslandAgent(cfg, read, model, draw, css, icons){
     };
     S.act = (type, arg) => {
       const KIND = { pin: 'pinned_message', prediction: 'prediction', poll: 'poll' };
-      if ((type === 'icon' || type === 'menuItem') && arg === 'chatters'){ const b = chattersButton(); if (b) b.click(); }
+      if ((type === 'icon' || type === 'menuItem') && arg === 'chatters'){   // Kick's own list: opened, or closed again
+        const b = liveChatButton() || chattersButton();
+        if (b) b.click();
+        setTimeout(() => S.update(), 150);
+      } else if (type === 'icon' || type === 'menuItem'){   // another icon closes Kick's chatters list first
+        const b = liveChatButton();
+        if (b){ b.click(); setTimeout(() => S.update(), 150); }
+      }
       if (type === 'open'){ const b = kickButton(KIND[arg]); if (b) b.click(); return; }
       if (type === 'gift'){ const g = document.querySelector(`[data-island] [data-gift="${CSS.escape(arg)}"]`); const b = g && (g.matches('button') ? g : g.querySelector('button')); if (b) b.click(); return; }
       if (type === 'manage'){
@@ -517,8 +528,11 @@ function kickIslandAgent(cfg, read, model, draw, css, icons){
     };
     // Esc, or a press outside it, closes its panel or ⋯ menu
     document.addEventListener('keydown', e => {
-      if (e.key !== 'Escape' || !(S.st.panel || S.st.menu)) return;
-      e.preventDefault(); e.stopPropagation(); S.update({ type: 'close' });
+      if (e.key !== 'Escape') return;
+      if (S.st.panel || S.st.menu){ e.preventDefault(); e.stopPropagation(); S.update({ type: 'close' }); return; }
+      // (and Kick's active chatters list, unless you're typing)
+      const b = S.cfg.on && S.host && S.host.isConnected && liveChatButton(), t = e.target;
+      if (b && !(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))){ e.preventDefault(); e.stopPropagation(); b.click(); setTimeout(() => S.update(), 150); }
     }, true);
     document.addEventListener('pointerdown', e => {
       if ((S.st.panel || S.st.menu) && S.host && !e.composedPath().includes(S.host)) S.update({ type: 'close' });
