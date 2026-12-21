@@ -40,7 +40,7 @@ const KK_FIELDS = [
   ['kickIslandPins', 'flag', true], ['kickIslandPredictions', 'flag', true], ['kickIslandPolls', 'flag', true],
   ['kickIslandGifts', 'flag', true], ['kickIslandGiftsAgain', 'flag', true], ['kickIslandPinLines', 'text', '3'],
   ['kickIslandPinnedBy', 'flag', true], ['kickIslandModButtons', 'flag', true], ['kickIslandBoard', 'text', 'last'],
-  ['kickIslandCompact', 'flag', false]
+  ['kickIslandCompact', 'flag', false], ['kickIslandDotsSeen', 'text', 'grey']
 ];
 const KK_KEYS = [...KK_FIELDS.map(f => f[0]), 'kickIslandBar'];
 
@@ -79,7 +79,7 @@ function islandCfg(){
     qe: f('kickQuickEmotes', true), on: f('kickIsland', false),
     auto: { pin: f('kickIslandPins', true), prediction: f('kickIslandPredictions', true), poll: f('kickIslandPolls', true), gifts: f('kickIslandGifts', true) },
     giftsAgain: f('kickIslandGiftsAgain', true), pinLines: +settings.text('kickIslandPinLines', '3') || 0, pinnedBy: f('kickIslandPinnedBy', true),
-    modButtons: f('kickIslandModButtons', true), board: settings.text('kickIslandBoard', 'last'), compact: f('kickIslandCompact', false), bar: islandBar()
+    modButtons: f('kickIslandModButtons', true), board: settings.text('kickIslandBoard', 'last'), compact: f('kickIslandCompact', false), dotsSeen: settings.text('kickIslandDotsSeen', 'grey'), bar: islandBar()
   };
 }
 const kkAgentJs = () => `(${kickIslandAgent})(${JSON.stringify(islandCfg())}, ${kickIslandRead}, ${kickIslandModel}, ${kickIslandDraw}, ${JSON.stringify(KICK_ISLAND_CSS)}, ${JSON.stringify(KICK_ISLAND_ICONS)})`;
@@ -112,7 +112,7 @@ function kkFakeData(now, mod, poll){
 }
 // What pointing at a setting lights up: the parts it changes, or opens them to show it
 const KK_LIGHTS = { 'card-pin': ['card-pin', 'icon-pin'], 'card-prediction': ['card-prediction', 'icon-predict'], 'card-poll': ['card-poll', 'icon-predict'],
-  gifts: ['gifts', 'icon-gifts'], lines: ['lines'], by: ['by'], mod: ['mod'], 'panel-board': ['panel-board', 'icon-board'], compact: [] };
+  gifts: ['gifts', 'icon-gifts'], lines: ['lines'], by: ['by'], mod: ['mod'], 'panel-board': ['panel-board', 'icon-board'], compact: [], dot: ['icon-pin'] };
 let kkCardsPv, kkBarPv, kkCardsSt = {}, kkBarSt = {}, kkLight = null, kkAsMod = true, kkBarWidth = 340, kkBarList;
 const kkStage = el => {
   if (!el.shadowRoot){
@@ -137,6 +137,10 @@ function drawCardsPreview(act){
     if (kkLight === 'gifts') cfg.auto.gifts = true;
     if (kkLight === 'by' || kkLight === 'mod') d.mod = true;
     if (kkLight === 'compact') cfg.compact = true;
+    if (kkLight === 'dot'){   // the pin, seen and then hidden: its icon's dot as set
+      cfg.auto.pin = cfg.auto.prediction = true;
+      st = kickIslandModel(d, cfg, kickIslandModel(d, cfg, {}, now, cardsWidth() || 320, null).st, now, cardsWidth() || 320, { type: 'hide', arg: 'pin' }).st;
+    }
   }
   const r = kickIslandModel(d, cfg, st, now, cardsWidth() || 320, kkLight ? null : act);
   if (!kkLight) kkCardsSt = r.st;

@@ -140,7 +140,7 @@ const kick = new Site({   // (what each slot is for, and its default: sites/adap
   settingWords: { kickQuickEmotes: 'always show quick emotes', kickIsland: 'improved activity island', kickIslandPins: 'island: new pins open',
     kickIslandPredictions: 'island: new predictions open', kickIslandPolls: 'island: new polls open', kickIslandGifts: 'island: pinned gifts show',
     kickIslandGiftsAgain: 'island: again for each new gift', kickIslandPinLines: 'island: pinned message lines', kickIslandPinnedBy: 'island: who pinned it',
-    kickIslandModButtons: 'island: Unpin and Manage', kickIslandBoard: 'island: leaderboard opens on', kickIslandCompact: 'island: compact',
+    kickIslandModButtons: 'island: Unpin and Manage', kickIslandBoard: 'island: leaderboard opens on', kickIslandCompact: 'island: compact', kickIslandDotsSeen: 'island: seen dots',
     kickIslandBar: 'island: bar icons' },   // (Settings › Sync's History)
   liveCommands: null,   // (its list can't be read from its page without typing / in it: npm run check:commands checks the copy)
   // A name in ALL (chat/all-chat.js) as its own chat shows it: m a message (feed-parse.js), light whether the app's

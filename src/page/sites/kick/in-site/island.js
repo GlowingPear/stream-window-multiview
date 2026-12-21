@@ -74,12 +74,12 @@ const kickIslandRead = (entries, now) => {
 
 /* What the island shows. d: kickIslandRead's. cfg: the settings ({ auto: { pin, prediction, poll, gifts }, giftsAgain,
    pinLines (2, 3, 0 for all), pinnedBy, modButtons, board ('last' or 'gifts.week' …), compact, bar: { order, never,
-   always, hidden } }). st: what you've done, kept by the page (cards open and hidden, the leaderboard's tab, the open
+   always, hidden }, dotsSeen: once you've seen it, a hidden card's icon has a 'grey' dot, keeps its 'green' one, or has 'none'). st: what you've done, kept by the page (cards open and hidden, the leaderboard's tab, the open
    panel). width: the island's, for how many icons fit. act: something you pressed ({ type, arg }), done first.
    → { st, view }: the new st, and what to draw. */
 const kickIslandModel = (d, cfg, st0, now, width, act) => {
   const st = JSON.parse(JSON.stringify(st0 || {}));
-  st.open = st.open || {}; st.closed = st.closed || {}; st.seen = st.seen || {}; st.live = st.live || {}; st.ends = st.ends || {};
+  st.open = st.open || {}; st.closed = st.closed || {}; st.seen = st.seen || {}; st.viewed = st.viewed || {}; st.live = st.live || {}; st.ends = st.ends || {};
   const mod = !!d.mod, auto = cfg.auto || {};
 
   // Each card's key: a new key is a new item (a new pin, a prediction that ended), which opens again
@@ -136,12 +136,21 @@ const kickIslandModel = (d, cfg, st0, now, width, act) => {
   const has = { board: anyRows(d.board.gifts) || anyRows(d.board.kicks), goals: d.goals.length > 0, gifts: d.gifts.length > 0, chatters: d.chatters !== false,
     predict: !!(keys.prediction || keys.poll), pin: !!keys.pin };
   if (st.panel && !has[st.panel]) st.panel = null;
+  // What you've seen: a card that's on screen (not behind a panel), the pinned gifts' row while it shows
+  if (!st.panel){
+    ['pin', 'prediction', 'poll'].forEach(k => { if (shownNow(k)) st.viewed[k] = keys[k]; });
+    if (giftsShown) st.giftSeen = giftTop;
+  }
+  // An icon's dot: 'new' (green) for something you haven't seen yet; once seen, while it's hidden, what dotsSeen says
+  const seenDot = cfg.dotsSeen === 'green' ? 'new' : cfg.dotsSeen === 'none' ? false : 'seen';
+  const dotOf = k => !keys[k] ? false : st.viewed[k] !== keys[k] ? 'new' : !shownNow(k) ? seenDot : false;
+  const both = (a, b) => a === 'new' || b === 'new' ? 'new' : a || b;
   const bar = cfg.bar || {}, never = bar.never || [], always = bar.always || [], hidden = bar.hidden || [];
   const order = (bar.order || []).filter(k => k in has);
   const shown = order.filter(k => has[k] && !hidden.includes(k));
   const item = k => ({ k, on: k === 'pin' ? shownNow('pin') : k === 'predict' ? shownNow('prediction') || shownNow('poll') : k === 'gifts' ? giftsShown : st.panel === k,
-    dot: k === 'pin' ? !shownNow('pin') : k === 'predict' ? (!!keys.prediction && !shownNow('prediction')) || (!!keys.poll && !shownNow('poll'))
-      : k === 'gifts' ? !giftsShown && giftTop !== st.giftSeen : false });
+    dot: k === 'pin' ? dotOf('pin') : k === 'predict' ? both(dotOf('prediction'), dotOf('poll'))
+      : k === 'gifts' ? (giftsShown ? false : giftTop !== st.giftSeen ? 'new' : seenDot) : false });
   const fixed = shown.filter(k => never.includes(k)), menuOnly = shown.filter(k => always.includes(k));
   let room = shown.filter(k => !never.includes(k) && !always.includes(k));
   const ICON = cfg.compact ? 26 : 32, GAP = 2, TITLE = cfg.compact ? 40 : 46, PAD = cfg.compact ? 10 : 16;
@@ -158,7 +167,7 @@ const kickIslandModel = (d, cfg, st0, now, width, act) => {
   const onBar = shown.filter(k => room.includes(k) || fixed.includes(k));
   const view = {
     compact: !!cfg.compact, mod,
-    bar: { items: [...onBar.filter(k => !fixed.includes(k)), ...fixed].map(item), menu, more: menu.length > 0, moreDot: menu.some(m => m.dot), menuOpen: !!st.menu },
+    bar: { items: [...onBar.filter(k => !fixed.includes(k)), ...fixed].map(item), menu, more: menu.length > 0, moreDot: menu.reduce((a, m) => both(a, m.dot), false), menuOpen: !!st.menu },
     cards: [], gifts: null, panel: null
   };
 
@@ -245,7 +254,7 @@ const kickIslandDraw = (root, view, act, SVG) => {
     part(b, 'icon icon-' + it.k);
     b.append(svg(it.k));
     if (menu) b.append(h('span', null, NAMES[it.k]));
-    if (it.dot) b.append(h('i', 'dot'));
+    if (it.dot) b.append(h('i', it.dot === 'seen' ? 'dot seen' : 'dot'));
     b.setAttribute('aria-pressed', String(!!it.on));
     return b;
   };
@@ -253,7 +262,7 @@ const kickIslandDraw = (root, view, act, SVG) => {
   if (view.bar.more){
     const m = press(h('button', 'ib' + (view.bar.menuOpen ? ' open' : '')), 'more', null, 'More');
     part(m, 'icon icon-more'); m.append(svg('more'));
-    if (view.bar.moreDot) m.append(h('i', 'dot'));
+    if (view.bar.moreDot) m.append(h('i', view.bar.moreDot === 'seen' ? 'dot seen' : 'dot'));
     hdr.append(m);
   }
   const head = (icon, label, card, ...extra) => {
@@ -336,6 +345,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .ib.on { background: var(--card); color: var(--color-surface-fg-default, #fff); }
 .ib.open { background: #33373d; color: var(--color-surface-fg-default, #fff); }
 .ib .dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 2px var(--bg); }
+.ib .dot.seen { background: color-mix(in srgb, var(--sub) 55%, transparent); }
 .card { background: var(--card); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; position: relative; }
 .card.new { animation: arrive .35s cubic-bezier(.2,.8,.2,1); }
 .card.press { cursor: pointer; }

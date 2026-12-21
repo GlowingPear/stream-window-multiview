@@ -89,10 +89,18 @@ test('the improved island: off to start with (Kick\'s own shows); on, it replace
   assert.match(await shadow(r => r.querySelectorAll('.card')[1].innerText.replace(/\s+/g, ' ')), /Prediction · [45]:\d\d left Manage Who wins\? Blue 75% Red 25%/);
 });
 
-test('⌃ hides a card for you, its icon brings it back; the leaderboard opens under the bar with the cards hidden, and Esc closes it', T, async () => {
+test('⌃ hides a card for you (once seen, its icon\'s dot is grey, green or none as set), its icon brings it back; the leaderboard opens under the bar with the cards hidden, and Esc closes it', T, async () => {
   await shadow(r => r.querySelector('.card-pin .x, [data-part~="card-pin"] .x').click());
   await until(() => shadow(r => r.querySelectorAll('.card').length === 1));
-  assert.equal(await shadow(r => !!r.querySelector('[data-part~="icon-pin"] .dot')), true, 'its icon keeps a dot');
+  const pinDot = () => shadow(r => { const e = r.querySelector('[data-part~="icon-pin"] .dot'); return e ? e.className : null; });
+  assert.equal(await pinDot(), 'dot seen', 'seen: a grey dot');
+  const dots = v => a.win.evaluate(v => { const s = document.getElementById('kickIslandDotsSeen'); s.value = v; s.dispatchEvent(new Event('change', { bubbles: true })); }, v);
+  await dots('green');
+  await until(async () => (await pinDot()) === 'dot');
+  await dots('none');
+  await until(async () => (await pinDot()) === null);
+  await dots('grey');
+  await until(async () => (await pinDot()) === 'dot seen');
   await shadow(r => r.querySelector('[data-part~="icon-pin"]').click());
   await until(() => shadow(r => r.querySelectorAll('.card').length === 2));
   await shadow(r => r.querySelector('[data-part~="icon-board"]').click());
