@@ -39,7 +39,11 @@ const kick = (fiber = true) => chat(fiber => {
   window.__notify = () => listener();
   const cache = { getAll: () => window.__entries.map(([queryKey, data, dataUpdatedAt]) => ({ queryKey, state: { data, dataUpdatedAt } })), subscribe: fn => { listener = fn; return () => {}; } };
   const island = document.querySelector('[data-island]');
-  if (fiber) island.__reactFiber$test = { memoizedProps: {}, return: { memoizedProps: { client: { getQueryCache: () => cache } }, return: null } };
+  // (setQueryData as Kick's: its data now, and tells who's listening; what was invalidated is kept in __invalidated)
+  const client = { getQueryCache: () => cache, invalidateQueries: f => { window.__invalidated.push(f.queryKey); },
+    setQueryData: (key, data) => { const e = window.__entries.find(e => JSON.stringify(e[0]) === JSON.stringify(key)); if (e){ e[1] = data; e[2] = Date.now(); listener(); } } };
+  window.__invalidated = [];
+  if (fiber) island.__reactFiber$test = { memoizedProps: {}, return: { memoizedProps: { client }, return: null } };
   window.__presses = [];
   // Kick's active chatters list: its header's button turns into one back to the chat while it's open
   const people = island.querySelector('[aria-label="Show active chatters"]');
@@ -201,6 +205,45 @@ test('a viewer sees who sent a pin, not who pinned it, and no mod buttons; compa
   await flip('kickIslandCompact');
   await until(async () => (await chat(() => document.getElementById('kmv-island').offsetHeight)) < tall);
   await flip('kickIslandCompact');
+});
+
+test('the poll: each option\'s votes; signed in, pressing one votes for it (as Kick does), once; Kick saying no takes it back; signed out, no vote', T, async () => {
+  const VOTE = 'POST https://kick.com/api/v2/channels/alpha/polls/vote';
+  const cookies = s => a.app.evaluate(({ session }, s) => { const c = session.fromPartition('persist:kick').cookies;
+    return s ? c.set({ url: 'https://kick.com', name: 'session_token', value: encodeURIComponent('42|tok') }) : c.remove('https://kick.com', 'session_token'); }, s);
+  const answer = status => a.app.evaluate((_, status) => { globalThis.__kickApi = { 'POST https://kick.com/api/v2/channels/alpha/polls/vote':
+    { status, body: status === 200 ? { status: { error: false, code: 200, message: 'OK' }, data: null } : { message: 'Nope' } } }; globalThis.__kickCalls = []; }, status);
+  const poll = () => chat(() => {
+    window.__entries = window.__entries.filter(e => e[0][0] !== 'Poll');
+    window.__entries.push([['Poll', 'get', 'alpha'], { data: { poll: { title: 'Next game?', remaining: 120, duration: 120, result_display_duration: 15, has_voted: false,
+      voted_option_id: null, options: [{ id: 0, label: 'Chess', votes: 6 }, { id: 1, label: 'Racing', votes: 1 }] } } }, Date.now()]);
+    window.__notify();
+  });
+  const opts = () => shadow(r => [...r.querySelectorAll('[data-part~="card-poll"] [data-part~="opt"]')].map(e => [e.tagName, e.innerText.replace(/\s+/g, ' ').trim(), e.className]));
+  await cookies(true);
+  await answer(200);
+  await poll();
+  await until(async () => (await opts()).length === 2);
+  assert.deepEqual(await opts(), [['BUTTON', 'Chess 6 votes 86%', 'opt vote'], ['BUTTON', 'Racing 1 vote 14%', 'opt vote']]);
+  assert.equal(await shadow(r => r.querySelectorAll('[data-part~="opt"]')[1].getAttribute('aria-label')), 'Vote for Racing');
+  await shadow(r => r.querySelectorAll('[data-part~="opt"]')[1].click());
+  await until(async () => (await opts())[1][2] === 'opt mine');
+  assert.deepEqual(await opts(), [['DIV', 'Chess 6 votes 75%', 'opt'], ['DIV', 'Racing 2 votes 25%', 'opt mine']], 'shown straight away, as Kick does');
+  assert.deepEqual((await a.app.evaluate(() => globalThis.__kickCalls)).map(c => [c.key, c.auth, c.body]), [[VOTE, 'Bearer 42|tok', { id: 1 }]]);
+  assert.equal(await chat(() => window.__presses.length), 0, 'the card\'s own press (Kick\'s page) didn\'t happen');
+  // Kick says no: back as it was, and Kick's asked again
+  await answer(500);
+  await poll();
+  await until(async () => (await opts())[0][0] === 'BUTTON');
+  await shadow(r => r.querySelectorAll('[data-part~="opt"]')[0].click());
+  await until(async () => (await chat(() => window.__invalidated.length)) === 1);
+  assert.deepEqual(await chat(() => window.__invalidated[0]), ['Poll', 'get', 'alpha']);
+  await until(async () => (await opts())[0][0] === 'BUTTON');
+  assert.deepEqual((await opts()).map(o => o[1]), ['Chess 6 votes 86%', 'Racing 1 vote 14%']);
+  // signed out: its results, no vote
+  await cookies(false);
+  await until(async () => (await opts())[0][0] === 'DIV');
+  await chat(() => { window.__entries = window.__entries.filter(e => e[0][0] !== 'Poll'); window.__notify(); });
 });
 
 test('without Kick\'s data (its page changed), Kick\'s own island stays', T, async () => {

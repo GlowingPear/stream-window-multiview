@@ -45,7 +45,7 @@ const kickIslandRead = (entries, now) => {
   if (poll && Array.isArray(poll.options) && typeof poll.remaining === 'number'){
     const endsAt = (po[2] || now) + poll.remaining * 1000;
     d.poll = { key: [poll.title, ...poll.options.map(o => o.label)].join('|'), title: String(poll.title || ''), endsAt,
-      until: endsAt + (+poll.result_display_duration || 0) * 1000, voted: poll.voted_option_id != null ? String(poll.voted_option_id) : null,
+      until: endsAt + (+poll.result_display_duration || 0) * 1000, voted: poll.voted_option_id != null ? String(poll.voted_option_id) : null, hasVoted: !!poll.has_voted,
       options: poll.options.map(o => ({ id: String(o.id), label: String(o.label || ''), votes: +o.votes || 0 })) };
   }
 
@@ -72,7 +72,7 @@ const kickIslandRead = (entries, now) => {
   return d;
 };
 
-/* What the island shows. d: kickIslandRead's. cfg: the settings ({ auto: { pin, prediction, poll, gifts }, giftsAgain,
+/* What the island shows. d: kickIslandRead's, with the agent's chatters, chattersOpen and signedIn. cfg: the settings ({ auto: { pin, prediction, poll, gifts }, giftsAgain,
    pinLines (2, 3, 0 for all), pinnedBy, modButtons, board ('last' or 'gifts.week' …), compact, bar: { order, never,
    always, hidden }, dotsSeen: once you've seen it, a hidden card's icon has a 'grey' dot, keeps its 'green' one, or has 'none'). st: what you've done, kept by the page (cards open and hidden, the leaderboard's tab, the open
    panel). width: the island's, for how many icons fit. act: something you pressed ({ type, arg }), done first.
@@ -218,7 +218,8 @@ const kickIslandModel = (d, cfg, st0, now, width, act) => {
       const total = poll.options.reduce((s, o) => s + o.votes, 0), ended = now >= poll.endsAt;
       const top = Math.max(0, ...poll.options.map(o => o.votes));
       view.cards.push({ kind: 'poll', key: keys.poll, title: poll.title, ended, left: ended ? null : Math.max(0, Math.ceil((poll.endsAt - now) / 1000)),
-        options: poll.options.map(o => ({ label: o.label, votes: o.votes, pct: total ? Math.round(o.votes * 100 / total) : 0, mine: o.id === poll.voted, winner: ended && top > 0 && o.votes === top })),
+        options: poll.options.map(o => ({ id: o.id, label: o.label, votes: o.votes, pct: total ? Math.round(o.votes * 100 / total) : 0, mine: o.id === poll.voted, winner: ended && top > 0 && o.votes === top })),
+        vote: !ended && !!d.signedIn && !poll.hasVoted && poll.voted == null,   // (one vote each, signed in, as on Kick)
         manage: mod && !!cfg.modButtons });
     }
     if (giftsShown) view.gifts = d.gifts.map(g => ({ id: g.id, name: g.name, amount: g.amount, sender: g.sender }));
@@ -347,7 +348,12 @@ const kickIslandDraw = (root, view, act, SVG) => {
     } else {
       el = h('div', 'card', head('poll', h('span', null, 'Poll ', h('span', 't', '· ' + (c.ended ? 'Ended' : clock(c.left) + ' left'))), c, c.manage && mb('Manage', 'manage', 'poll', 'mod', 'Manage the poll on Kick')),
         h('p', 'q', c.title),
-        h('div', 'opts', c.options.map(o => { const r = h('div', 'opt' + (o.mine ? ' mine' : '') + (o.winner ? ' win' : ''), h('span', null, o.label), h('b', null, o.pct + '%')); r.style.setProperty('--p', o.pct + '%'); return r; })));
+        h('div', 'opts', c.options.map(o => {
+          // each option's votes and share; pressing one votes for it while you can
+          const kids = [h('span', 'ol', o.label), h('span', 'vc', o.votes.toLocaleString() + (o.votes === 1 ? ' vote' : ' votes')), h('b', null, o.pct + '%')];
+          const r = c.vote ? press(h('button', 'opt vote', kids), 'vote', o.id, 'Vote for ' + o.label) : h('div', 'opt' + (o.mine ? ' mine' : '') + (o.winner ? ' win' : ''), kids);
+          r.style.setProperty('--p', o.pct + '%'); return part(r, 'opt');
+        })));
     }
     if (!seen.has(c.key)) el.classList.add('new');   // (only a card that wasn't there arrives)
     el.classList.add('press');
@@ -439,7 +445,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .bar { display: flex; gap: 2px; height: 4px; } .bar i { border-radius: 4px; background: var(--c); }
 .opts { display: flex; flex-direction: column; gap: 4px; }
 .opt { position: relative; display: flex; justify-content: space-between; gap: 8px; padding: 5px 8px; border-radius: 8px; background: linear-gradient(90deg, #ffffff17 var(--p), #ffffff08 var(--p)); font-size: 12.5px; }
+.opt { align-items: center; } .opt .ol { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.opt .vc { flex: none; color: var(--sub); font-size: 11.5px; font-variant-numeric: tabular-nums; } .opt b { flex: none; min-width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
 .opt.mine { box-shadow: inset 0 0 0 1px var(--green); } .opt.win b { color: var(--green); }
+.opt.vote { width: 100%; text-align: left; } .opt.vote:hover { box-shadow: inset 0 0 0 1px #ffffff59; } .card.press:has(.opt.vote:hover) { background: var(--card); } .opt.vote:focus-visible { outline: 2px solid var(--green); outline-offset: 1px; }
 .gifts { display: flex; gap: 6px; overflow: hidden; }
 .gift { flex: none; height: 28px; padding: 0 9px 0 4px; border-radius: 7px; border: 1px solid #e1b25e; display: flex; align-items: center; gap: 5px; font-weight: 700; font-size: 12px; background: linear-gradient(90deg, #3a3122 62%, var(--card) 62%); }
 .gift i { width: 19px; height: 19px; border-radius: 50%; background: var(--green); }
@@ -483,12 +492,12 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 
 /* In Kick's chat page: the island, with Kick's own hidden (chatCss in sites/kick/site.js: while <html data-kmv-island>,
    Kick's shows only while its detail page is open, and ours hides then). cfg: the settings (kickIslandModel's, and qe:
-   Always show quick emotes; on: the improved island). Run again with new settings. Without Kick's cache (its page has
+   Always show quick emotes; on: the improved island). api: kickApi (in-site/api.js), for a vote on the poll. Run again with new settings. Without Kick's cache (its page has
    changed), Kick's own island stays. */
-function kickIslandAgent(cfg, read, model, draw, css, icons){
+function kickIslandAgent(cfg, read, model, draw, css, icons, api){
   const S = window.__kmvIsland || (window.__kmvIsland = {});
   const de = document.documentElement;
-  Object.assign(S, { cfg, read, model, draw, icons });
+  Object.assign(S, { cfg, read, model, draw, icons, api });
   de.toggleAttribute('data-kmv-qe', !!cfg.qe);
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const kickIsland = () => document.querySelector('[data-island]');
@@ -539,6 +548,7 @@ function kickIslandAgent(cfg, read, model, draw, css, icons){
         d = S.read(S.qc.getQueryCache().getAll().map(q => [q.queryKey, q.state && q.state.data, q.state && q.state.dataUpdatedAt]), now);
         d.chattersOpen = !!liveChatButton();
         d.chatters = d.chattersOpen || !!chattersButton();
+        d.signedIn = /(?:^|;\s*)session_token=/.test(document.cookie);
         const r = S.model(d, c, S.st, now, S.host.clientWidth || isl.clientWidth || 320, act);
         S.st = r.st; S.save();
         const sig = JSON.stringify(r.view);
@@ -570,6 +580,24 @@ function kickIslandAgent(cfg, read, model, draw, css, icons){
         return false;
       } finally { await wait(150); de.removeAttribute('data-kmv-quiet'); }
     };
+    // A vote on the poll, as Kick's own makes it: shown straight away in Kick's cache (and so here), and taken back if Kick
+    // says no
+    S.vote = async id => {
+      const q = S.qc && S.qc.getQueryCache().getAll().find(q => Array.isArray(q.queryKey) && q.queryKey[0] === 'Poll' && q.queryKey[1] === 'get'
+        && q.state.data && q.state.data.data && q.state.data.data.poll);
+      if (!q) return;
+      const was = q.state.data, poll = was.data.poll, slug = q.queryKey[2], opt = Number(id);
+      if (poll.has_voted || poll.voted_option_id != null || typeof slug !== 'string') return;
+      const left = Math.max(0, Math.round(poll.remaining - (Date.now() - q.state.dataUpdatedAt) / 1000));   // (its time left, from now)
+      S.qc.setQueryData(q.queryKey, { ...was, data: { ...was.data, poll: { ...poll, remaining: left, has_voted: true, voted_option_id: opt,
+        options: poll.options.map(o => o.id === opt ? { ...o, votes: o.votes + 1 } : o) } } });
+      const r = await S.api(location.origin + '/api/v2/channels/' + encodeURIComponent(slug) + '/polls/vote', 'POST', { id: opt });
+      if (!r.ok){   // (as before it, then Kick's as it is now)
+        console.warn('[kmv] island: the vote failed', r.status, r.message);
+        S.qc.setQueryData(q.queryKey, { ...was, data: { ...was.data, poll: { ...poll, remaining: left } } });
+        S.qc.invalidateQueries({ queryKey: q.queryKey });
+      }
+    };
     S.act = (type, arg) => {
       const KIND = { pin: 'pinned_message', prediction: 'prediction', poll: 'poll' };
       if ((type === 'icon' || type === 'menuItem') && arg === 'chatters'){   // Kick's own list: opened, or closed again
@@ -587,6 +615,7 @@ function kickIslandAgent(cfg, read, model, draw, css, icons){
         else { const b = kickButton('poll'); if (b) b.click(); }
         return;
       }
+      if (type === 'vote'){ S.vote(arg); return; }
       if (type === 'unpinYes'){ S.unpin().then(() => S.update({ type: 'unpinDone' })); return; }
       S.update({ type, arg });
     };
