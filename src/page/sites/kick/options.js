@@ -105,7 +105,7 @@ function kkFakeData(now, mod, poll){
       options: [{ id: '1', label: 'Chess', votes: 48 }, { id: '2', label: 'Racing', votes: 31 }, { id: '3', label: 'Puzzles', votes: 12 }] } : null,
     goals: [{ type: 'subscriptions', current: 2719, target: 5000 }, { type: 'followers', current: 18240, target: 20000 }],
     board: { gifts: { week: kkBoard(0, [55, 25, 10, 8, 5, 3]), month: kkBoard(2, [140, 96, 51, 40, 22, 18, 9, 6]), all: kkBoard(4, [2210, 1580, 960, 700, 512, 330, 280, 120, 90, 64]) },
-      kicks: { week: kkBoard(1, [5000, 2500, 1200, 900]), month: kkBoard(3, [24000, 11000, 6500, 4000, 2600]), all: kkBoard(5, [180000, 96000, 54000, 31000, 12000, 8800]) } },
+      kicks: { week: kkBoard(1, [5000, 2500, 1200, 900]), month: kkBoard(3, [24000, 11000, 6500, 4000, 2600]), all: kkBoard(5, [1824500, 180000, 96000, 54000, 31000, 12000, 8800]) } },
     gifts: [{ id: 'g1', name: 'Rage Quit', amount: 10000, at: now - 60000, sender: 'lucky_pebble' }, { id: 'g2', name: 'Full Send', amount: 5000, at: now - 120000, sender: 'amber_leaf' },
       { id: 'g3', name: 'Hype', amount: 500, at: now - 300000, sender: 'cloud_nine' }]
   };
