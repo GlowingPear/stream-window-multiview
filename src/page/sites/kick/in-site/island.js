@@ -436,8 +436,9 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .gifts { display: flex; gap: 6px; overflow: hidden; }
 .gift { flex: none; height: 28px; padding: 0 9px 0 4px; border-radius: 7px; border: 1px solid #e1b25e; display: flex; align-items: center; gap: 5px; font-weight: 700; font-size: 12px; background: linear-gradient(90deg, #3a3122 62%, var(--card) 62%); }
 .gift i { width: 19px; height: 19px; border-radius: 50%; background: var(--green); }
-.ov { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 3; background: var(--bg); border: 1px solid #2f3338; border-radius: 14px; padding: 10px; box-shadow: 0 14px 34px -10px #000b; display: flex; flex-direction: column; gap: 8px; max-height: 70vh; overflow-y: auto; }
-.kmv:has(.ov) .isl { border-radius: 16px; }
+/* a panel (the leaderboard, goals) is part of the island: the bar's box carries on down over the chat */
+.ov { position: absolute; left: 0; right: 0; top: 100%; z-index: 3; background: var(--bg); border-radius: 0 0 16px 16px; padding: 2px 10px 10px; box-shadow: 0 18px 30px -14px #000c; display: flex; flex-direction: column; gap: 8px; max-height: 70vh; overflow-y: auto; }
+.kmv:has(.ov) .isl { border-radius: 16px 16px 0 0; background: var(--bg); }
 .seg { display: flex; background: #0006; border-radius: 10px; padding: 3px; gap: 2px; }
 .seg button { flex: 1; text-align: center; padding: 5px 0; border-radius: 8px; font-size: 12px; font-weight: 600; color: var(--sub); }
 .seg button.on { background: var(--card); color: var(--color-surface-fg-default, #fff); }
@@ -469,7 +470,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .compact .card { padding: 6px 9px; gap: 4px; border-radius: 10px; }
 .compact .ch { font-size: 11px; min-height: 20px; } .compact .txt, .compact .q { font-size: 12px; } .compact .ocs, .compact .opt { font-size: 11.5px; }
 .compact .gift { height: 24px; font-size: 11px; } .compact .gift i { width: 16px; height: 16px; }
-.compact .ov { top: calc(100% + 5px); padding: 8px; gap: 6px; }
+.compact .ov { padding: 1px 8px 8px; gap: 6px; border-radius: 0 0 12px 12px; } .kmv.compact:has(.ov) .isl { border-radius: 12px 12px 0 0; }
 .kmv-hl { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 9px; }
 `;
 
