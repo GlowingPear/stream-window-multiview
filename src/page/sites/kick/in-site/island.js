@@ -363,10 +363,17 @@ const kickIslandDraw = (root, view, act, SVG) => {
   if (view.panel && view.panel.kind === 'board'){
     const P = view.panel;
     const seg = (vals, cur, label, arg) => h('div', 'seg', vals.map(v => { const b = press(h('button', v === cur ? 'on' : '', label[v]), 'board', arg(v)); b.setAttribute('aria-pressed', String(v === cur)); return b; }));
+    // the board's numbers in full up to 9,999,999 (a long name is cut short first), shortened from ten million on (12.3M), with the full
+    // number on hover
+    const unit = { gifts: ' gifted subs', kicks: ' KICKs' }[P.type] || '';
+    const boardNum = (r, i) => {
+      const full = Number(r.n).toLocaleString(), e = h('span', 'n', r.n >= 1e7 ? num(r.n) : full);
+      return r.n >= 1e7 ? tipOn(e, full + unit, 'board-n:' + i) : e;
+    };
     panel = h('div', 'ov board',
       P.types.length > 1 && seg(P.types, P.type, { gifts: 'Gifted subs', kicks: 'KICKs' }, t => t + '.' + P.range),
       seg(P.ranges, P.range, { week: 'Weekly', month: 'Monthly', all: 'All time' }, r => P.type + '.' + r),
-      P.rows.length ? h('div', 'lb', P.rows.map((r, i) => h('div', null, h('span', 'r ' + (i < 3 ? 'r' + (i + 1) : 'rn'), i + 1), h('span', 'nm', r.name), h('span', 'n', num(r.n)))))
+      P.rows.length ? h('div', 'lb', P.rows.map((r, i) => h('div', null, h('span', 'r ' + (i < 3 ? 'r' + (i + 1) : 'rn'), i + 1), h('span', 'nm', r.name), boardNum(r, i))))
         : h('div', 'none', 'No one yet'));
   } else if (view.panel && view.panel.kind === 'goals'){
     panel = h('div', 'ov goals', view.panel.goals.map(g => {
@@ -448,7 +455,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .lb .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .r { width: 18px; height: 18px; border-radius: 6px; display: grid; place-items: center; font-size: 10.5px; font-weight: 800; color: #1a1300; flex: none; }
 .r1 { background: #f2c46b; } .r2 { background: #c9ced4; } .r3 { background: #d99a6c; } .rn { color: var(--sub); }
-.lb .n { margin-left: auto; color: var(--sub); font-variant-numeric: tabular-nums; }
+.lb .n { margin-left: auto; flex-shrink: 0; white-space: nowrap; color: var(--sub); font-variant-numeric: tabular-nums; }
 .none { color: var(--sub); text-align: center; padding: 10px 0; }
 .goal { display: flex; flex-direction: column; gap: 5px; }
 .goal + .goal { border-top: 1px solid var(--line); padding-top: 8px; }

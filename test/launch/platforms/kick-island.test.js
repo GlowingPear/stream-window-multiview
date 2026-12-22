@@ -33,7 +33,7 @@ const kick = (fiber = true) => chat(fiber => {
       sender: { username: 'night_owl', identity: { color: '#53fc18', badges: [] } } }, pinned_by: { username: 'river_stone', identity: { color: '#7fd0ff', badges: [{ type: 'moderator' }] } } } } }, now],
     [['Prediction', 'getLatestChannelPrediction', 'alpha'], { data: { prediction: { id: 'p1', title: 'Who wins?', state: 'ACTIVE', created_at: new Date(now).toISOString(), duration: 300,
       outcomes: [{ id: 'a', title: 'Blue', total_vote_amount: 300 }, { id: 'b', title: 'Red', total_vote_amount: 100 }] } } }, now],
-    [['WebChannel', 'getSubscriptionsLeaderboard', 1], { data: { gifts: [{ username: 'mossy_rock', quantity: 9 }], gifts_week: [{ username: 'tall_tree', quantity: 2 }], gifts_month: [] } }, now]
+    [['WebChannel', 'getSubscriptionsLeaderboard', 1], { data: { gifts: [{ username: 'big_oak', quantity: 12345678 }, { username: 'quiet_fox_who_has_a_really_very_long_name_indeed', quantity: 1234567 }, { username: 'mossy_rock', quantity: 169412 }, { username: 'pear_fan', quantity: 9 }], gifts_week: [{ username: 'tall_tree', quantity: 2 }], gifts_month: [] } }, now]
   ];
   let listener = () => {};
   window.__notify = () => listener();
@@ -119,6 +119,11 @@ test('⌃ hides a card for you (once seen, its icon\'s dot is grey, green or non
   assert.equal(await shadow(r => r.querySelector('.lb').innerText.replace(/\s+/g, ' ').trim()), '1 tall_tree 2');
   await shadow(r => [...r.querySelectorAll('.seg button')].find(b => b.textContent === 'All time').click());
   await until(() => shadow(r => r.querySelector('.lb') && r.querySelector('.lb').innerText.includes('mossy_rock')));
+  // in full up to 9,999,999 (a long name is cut short, not the number); shortened from ten million, with the full number on hover
+  assert.deepEqual(await shadow(r => [...r.querySelectorAll('.lb .n')].map(e => [e.textContent, e.dataset.tip || null])),
+    [['12.3M', (12345678).toLocaleString() + ' gifted subs'], [(1234567).toLocaleString(), null], [(169412).toLocaleString(), null], ['9', null]]);
+  assert.ok(await shadow(r => { const n = r.querySelectorAll('.lb .nm')[1], v = r.querySelectorAll('.lb .n')[1];
+    return n.scrollWidth > n.clientWidth && v.scrollWidth <= v.clientWidth; }), 'the long name is cut short, the number shows whole');
   await chat(() => document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
   await until(() => shadow(r => !r.querySelector('.ov') && r.querySelectorAll('.card').length === 2));
   // Tooltips: the island's own, under the icon; through a redraw; gone on a press
