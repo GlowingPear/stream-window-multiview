@@ -252,3 +252,17 @@ test('Unpin asks first, in the card; Cancel, or the pin going, ends the question
   assert.equal(run(d, cfg(), r.st, { type: 'unpinDone' }).view.cards[0].confirm, false);
   assert.equal(run({ ...d, pin: { ...d.pin, id: 'm2' } }, cfg(), r.st).st.confirm, null);
 });
+
+test('the poll: each option\'s votes and share; you can vote while it runs, signed in, once', () => {
+  const d = read(cache(), NOW);
+  assert.equal(d.poll.hasVoted, false);
+  const card = dd => run(dd).view.cards.find(c => c.kind === 'poll');
+  const open = { ...d, signedIn: true, poll: { ...d.poll, voted: null } };
+  assert.deepEqual(card(open).options.map(o => [o.id, o.label, o.votes, o.pct, o.mine]), [['1', 'Chess', 6, 75, false], ['2', 'Racing', 2, 25, false]]);
+  assert.equal(card(open).vote, true);
+  assert.equal(card({ ...open, signedIn: false }).vote, false, 'signed out: no vote');
+  assert.equal(card({ ...open, poll: { ...open.poll, hasVoted: true } }).vote, false, 'voted (Kick\'s has_voted)');
+  assert.equal(card({ ...d, signedIn: true }).vote, false, 'voted (its option)');
+  assert.equal(card({ ...d, signedIn: true }).options[1].mine, true);
+  assert.equal(card({ ...open, poll: { ...open.poll, endsAt: NOW - 1 } }).vote, false, 'ended: its results, no vote');
+});

@@ -6,6 +6,7 @@ import { fromSite } from '../../shared/incoming.js';
 import { orderList } from '../../shared/order-list.js';
 import { settings } from '../../shared/settings.js';
 import { store } from '../../shared/store.js';
+import { kickApi } from './in-site/api.js';
 import { KICK_ISLAND_CSS, KICK_ISLAND_ICONS, kickIslandAgent, kickIslandDraw, kickIslandModel, kickIslandRead } from './in-site/island.js';
 import { openPredictionForm } from './prediction.js';
 import { wireTabs } from '../../toolbar/toolbar.js';
@@ -82,7 +83,7 @@ function islandCfg(){
     modButtons: f('kickIslandModButtons', true), board: settings.text('kickIslandBoard', 'last'), compact: f('kickIslandCompact', false), dotsSeen: settings.text('kickIslandDotsSeen', 'grey'), bar: islandBar()
   };
 }
-const kkAgentJs = () => `(${kickIslandAgent})(${JSON.stringify(islandCfg())}, ${kickIslandRead}, ${kickIslandModel}, ${kickIslandDraw}, ${JSON.stringify(KICK_ISLAND_CSS)}, ${JSON.stringify(KICK_ISLAND_ICONS)})`;
+const kkAgentJs = () => `(${kickIslandAgent})(${JSON.stringify(islandCfg())}, ${kickIslandRead}, ${kickIslandModel}, ${kickIslandDraw}, ${JSON.stringify(KICK_ISLAND_CSS)}, ${JSON.stringify(KICK_ISLAND_ICONS)}, ${kickApi})`;
 // One Kick chat: as it loads (windows/views.js), and again when the settings change
 function applyKickChat(w, view = w && w.ready && w.view){
   if (!DESKTOP || !w || w.kind !== 'chat' || !view || platOf(w.channel) !== 'kick') return;
@@ -96,7 +97,7 @@ const KK_NAMES = ['mossy_rock', 'pear_fan', 'quiet_fox', 'tall_tree', 'river_sto
 const kkBoard = (k, ns) => ns.map((n, i) => ({ name: KK_NAMES[(i + k) % KK_NAMES.length], n }));
 function kkFakeData(now, mod, poll){
   return {
-    mod, chatters: true,
+    mod, chatters: true, signedIn: true,
     pin: { id: '1', sender: { name: 'night_owl', color: null }, at: now - 9 * 60000, by: { name: 'river_stone', color: '#7fd0ff', broadcaster: false },
       text: 'Tournament starts Wednesday at 6pm. Sign up for the community bracket with the link in the panels, and bring a friend: teams of two, three rounds, and the final on stream.' },
     prediction: poll ? null : { id: '7', title: 'Who wins the next round?', state: 'ACTIVE', endsAt: now + 161000, endedAt: null, winner: null,
@@ -149,7 +150,7 @@ function drawCardsPreview(act){
   (KK_LIGHTS[kkLight] || []).forEach(p => root.querySelectorAll(`[data-part~="${p}"]`).forEach(e => e.classList.add('kmv-hl')));
 }
 // A press in a preview: what it does here (Kick's own pages and the prediction window aren't in the preview)
-const kkPreviewAct = (type, arg) => type === 'unpinYes' ? { type: 'unpinDone' } : ['open', 'manage', 'gift'].includes(type) ? null : { type, arg };
+const kkPreviewAct = (type, arg) => type === 'unpinYes' ? { type: 'unpinDone' } : ['open', 'manage', 'gift', 'vote'].includes(type) ? null : { type, arg };
 // The Bar icons preview: just the bar, at the slider's width
 function drawBarPreview(act){
   if (!kkBarPv) return;
