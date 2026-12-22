@@ -45,7 +45,7 @@ const SETTING_NAMES = new Set([
   // Settings › Kick: Always show quick emotes, and the improved activity island: on, what opens by itself, pinned
   // messages' lines and who pinned them, mod buttons, the leaderboard's first tab, compact, and the bar's icons
   'kickQuickEmotes', 'kickIsland', 'kickIslandPins', 'kickIslandPredictions', 'kickIslandPolls', 'kickIslandGifts', 'kickIslandGiftsAgain',
-  'kickIslandPinLines', 'kickIslandPinnedBy', 'kickIslandModButtons', 'kickIslandBoard', 'kickIslandCompact', 'kickIslandBar',
+  'kickIslandPinLines', 'kickIslandPinnedBy', 'kickIslandModButtons', 'kickIslandBoard', 'kickIslandCompact', 'kickIslandDotsSeen', 'kickIslandBar',
   // YouTube
   'ytSkip', 'ytConsent', 'ytAutoLike', 'ytAutoLiked', 'ytChatView', 'ruAutoLike', 'ruAutoLiked',
   // the app
@@ -71,7 +71,7 @@ const SYNCED = new Set([
   'shoutOn', 'shoutModOnly', 'shoutSend', 'shoutText', 'shoutChannels', 'shoutTwitch', 'shoutAgain', 'shoutRunN', 'shoutStreamers', 'shoutListFirst',
   'ytSkip', 'ytAutoLike', 'ytChatView', 'ruAutoLike',
   'kickQuickEmotes', 'kickIsland', 'kickIslandPins', 'kickIslandPredictions', 'kickIslandPolls', 'kickIslandGifts', 'kickIslandGiftsAgain',
-  'kickIslandPinLines', 'kickIslandPinnedBy', 'kickIslandModButtons', 'kickIslandBoard', 'kickIslandCompact', 'kickIslandBar',
+  'kickIslandPinLines', 'kickIslandPinnedBy', 'kickIslandModButtons', 'kickIslandBoard', 'kickIslandCompact', 'kickIslandDotsSeen', 'kickIslandBar',
   'startMuted', 'autoPause', 'snap', 'quality', 'qualityFit', 'qualityHidden'
 ]);
 const NOT_SYNCED = new Set([

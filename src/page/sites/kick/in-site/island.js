@@ -74,12 +74,12 @@ const kickIslandRead = (entries, now) => {
 
 /* What the island shows. d: kickIslandRead's. cfg: the settings ({ auto: { pin, prediction, poll, gifts }, giftsAgain,
    pinLines (2, 3, 0 for all), pinnedBy, modButtons, board ('last' or 'gifts.week' …), compact, bar: { order, never,
-   always, hidden } }). st: what you've done, kept by the page (cards open and hidden, the leaderboard's tab, the open
+   always, hidden }, dotsSeen: once you've seen it, a hidden card's icon has a 'grey' dot, keeps its 'green' one, or has 'none'). st: what you've done, kept by the page (cards open and hidden, the leaderboard's tab, the open
    panel). width: the island's, for how many icons fit. act: something you pressed ({ type, arg }), done first.
    → { st, view }: the new st, and what to draw. */
 const kickIslandModel = (d, cfg, st0, now, width, act) => {
   const st = JSON.parse(JSON.stringify(st0 || {}));
-  st.open = st.open || {}; st.closed = st.closed || {}; st.seen = st.seen || {}; st.live = st.live || {}; st.ends = st.ends || {};
+  st.open = st.open || {}; st.closed = st.closed || {}; st.seen = st.seen || {}; st.viewed = st.viewed || {}; st.live = st.live || {}; st.ends = st.ends || {};
   const mod = !!d.mod, auto = cfg.auto || {};
 
   // Each card's key: a new key is a new item (a new pin, a prediction that ended), which opens again
@@ -136,31 +136,60 @@ const kickIslandModel = (d, cfg, st0, now, width, act) => {
   const has = { board: anyRows(d.board.gifts) || anyRows(d.board.kicks), goals: d.goals.length > 0, gifts: d.gifts.length > 0, chatters: d.chatters !== false,
     predict: !!(keys.prediction || keys.poll), pin: !!keys.pin };
   if (st.panel && !has[st.panel]) st.panel = null;
+  // What you've seen: a card that's on screen (not behind a panel), the pinned gifts' row while it shows
+  if (!st.panel){
+    ['pin', 'prediction', 'poll'].forEach(k => { if (shownNow(k)) st.viewed[k] = keys[k]; });
+    if (giftsShown) st.giftSeen = giftTop;
+  }
+  // An icon's dot: 'new' (green) for something you haven't seen yet; once seen, while it's hidden, what dotsSeen says
+  const seenDot = cfg.dotsSeen === 'green' ? 'new' : cfg.dotsSeen === 'none' ? false : 'seen';
+  const dotOf = k => !keys[k] ? false : st.viewed[k] !== keys[k] ? 'new' : !shownNow(k) ? seenDot : false;
+  const both = (a, b) => a === 'new' || b === 'new' ? 'new' : a || b;
   const bar = cfg.bar || {}, never = bar.never || [], always = bar.always || [], hidden = bar.hidden || [];
   const order = (bar.order || []).filter(k => k in has);
   const shown = order.filter(k => has[k] && !hidden.includes(k));
-  const item = k => ({ k, on: k === 'pin' ? shownNow('pin') : k === 'predict' ? shownNow('prediction') || shownNow('poll') : k === 'gifts' ? giftsShown : st.panel === k,
-    dot: k === 'pin' ? !shownNow('pin') : k === 'predict' ? (!!keys.prediction && !shownNow('prediction')) || (!!keys.poll && !shownNow('poll'))
-      : k === 'gifts' ? !giftsShown && giftTop !== st.giftSeen : false });
-  const fixed = shown.filter(k => never.includes(k)), menuOnly = shown.filter(k => always.includes(k));
-  let room = shown.filter(k => !never.includes(k) && !always.includes(k));
+  // Each icon's tooltip: what pressing it does
+  const what = keys.prediction && keys.poll ? 'the prediction and poll' : keys.poll ? 'the poll' : 'the prediction';
+  const TIP = { board: on => on ? 'Close the leaderboard' : 'Leaderboard', goals: on => on ? 'Close goals' : 'Goals',
+    gifts: on => (on ? 'Hide' : 'Show') + ' pinned gifts', chatters: on => on ? 'Back to the chat' : 'Active chatters',
+    predict: on => (on ? 'Hide ' : 'Show ') + what, pin: on => (on ? 'Hide' : 'Show') + ' the pinned message' };
+  const item = k => {
+    const on = k === 'pin' ? shownNow('pin') : k === 'predict' ? shownNow('prediction') || shownNow('poll') : k === 'gifts' ? giftsShown
+      : k === 'chatters' ? !!d.chattersOpen : st.panel === k;
+    const dot = k === 'pin' ? dotOf('pin') : k === 'predict' ? both(dotOf('prediction'), dotOf('poll'))
+      : k === 'gifts' ? (giftsShown ? false : giftTop !== st.giftSeen ? 'new' : seenDot) : false;
+    return { k, on, dot, tip: TIP[k](on) + (dot === 'new' ? ' · new' : '') };
+  };
+  const fixed = shown.filter(k => never.includes(k));
   const ICON = cfg.compact ? 26 : 32, GAP = 2, TITLE = cfg.compact ? 40 : 46, PAD = cfg.compact ? 10 : 16;
   const fits = n => TITLE + n * (ICON + GAP) <= width - PAD;
-  let folded = [];
-  if (menuOnly.length || !fits(fixed.length + room.length)){
-    let n = room.length;
-    while (n > 0 && !fits(fixed.length + n + 1)) n--;
-    folded = room.slice(0, room.length - n);   // (folding from the left)
-    room = room.slice(room.length - n);
+  // What's open (Kick's chatters list, a panel) comes out of ⋯ onto the bar, lit, so one press closes it
+  const openNow = k => k === 'chatters' ? !!d.chattersOpen : (k === 'board' || k === 'goals') && st.panel === k;
+  const out = [];
+  let room, menuOnly, folded;
+  for (let i = 0; i < 3; i++){
+    menuOnly = shown.filter(k => always.includes(k) && !out.includes(k));
+    room = shown.filter(k => !never.includes(k) && !always.includes(k) && !out.includes(k));
+    folded = [];
+    const n0 = fixed.length + out.length;
+    if (menuOnly.length || !fits(n0 + room.length)){
+      let n = room.length;
+      while (n > 0 && !fits(n0 + n + 1)) n--;
+      folded = room.slice(0, room.length - n);   // (folding from the left)
+      room = room.slice(room.length - n);
+    }
+    const pull = [...folded, ...menuOnly].filter(openNow);
+    if (!pull.length) break;
+    out.push(...pull);
   }
   const menu = [...folded, ...menuOnly].map(item);
   if (!menu.length) st.menu = false;
-  const onBar = shown.filter(k => room.includes(k) || fixed.includes(k));
   const view = {
     compact: !!cfg.compact, mod,
-    bar: { items: [...onBar.filter(k => !fixed.includes(k)), ...fixed].map(item), menu, more: menu.length > 0, moreDot: menu.some(m => m.dot), menuOpen: !!st.menu },
+    bar: { items: [...shown.filter(k => room.includes(k) || out.includes(k)), ...fixed].map(item), menu, more: menu.length > 0, moreDot: menu.reduce((a, m) => both(a, m.dot), false), menuOpen: !!st.menu },
     cards: [], gifts: null, panel: null
   };
+  view.bar.moreTip = view.bar.menuOpen ? 'Close the menu' : 'More' + (view.bar.moreDot === 'new' ? ' · something new' : '');
 
   if (st.panel === 'board'){
     const types = ['gifts', 'kicks'].filter(t => d.board[t]);
@@ -223,9 +252,42 @@ const kickIslandDraw = (root, view, act, SVG) => {
   };
   const svg = k => { const t = document.createElement('template'); t.innerHTML = SVG[k]; const s = t.content.firstChild; s.setAttribute('aria-hidden', 'true'); return s; };
   const part = (e, p) => { e.dataset.part = p; return e; };
-  const press = (e, type, arg, label) => {
+  // Tooltips: the island's own, under what you point at (under the pointer on a card). It stays through redraws
+  // (the countdowns redraw every second) and goes on a press
+  const tipOn = (e, text, id) => { e.dataset.tip = text; e.dataset.tipId = id; return e; };
+  const tip = h('div', 'tip'); tip.setAttribute('role', 'tooltip'); tip.hidden = true;
+  root.kmvTipShow = now => {
+    clearTimeout(root.kmvTipTimer);
+    const at = root.kmvTipAt && [...root.querySelectorAll('[data-tip-id]')].find(e => e.dataset.tipId === root.kmvTipAt);
+    if (!at){ tip.hidden = true; root.kmvTipShown = false; return; }
+    const place = () => {
+      const box = tip.parentElement; if (!box || !at.isConnected) return;
+      tip.textContent = at.dataset.tip; tip.hidden = false; root.kmvTipShown = true;
+      const wr = box.getBoundingClientRect(), r = at.getBoundingClientRect(), z = box.offsetWidth ? wr.width / box.offsetWidth : 1;
+      const [px, py] = root.kmvTipXY || [r.left + r.width / 2, r.bottom];
+      const big = r.height > 44 * z, cx = big ? px : r.left + r.width / 2, top = big ? py + 18 * z : r.bottom + 6 * z;
+      tip.style.left = Math.max(0, Math.min(box.offsetWidth - tip.offsetWidth, (cx - wr.left) / z - tip.offsetWidth / 2)) + 'px';
+      tip.style.top = (top - wr.top) / z + 'px';
+    };
+    if (now || root.kmvTipShown) place(); else root.kmvTipTimer = setTimeout(place, 350);
+  };
+  if (!root.kmvTipWired){
+    root.kmvTipWired = true;
+    root.addEventListener('pointerover', e => {
+      const el = e.composedPath().find(n => n.dataset && n.dataset.tipId);
+      root.kmvTipXY = [e.clientX, e.clientY];
+      if ((el && el.dataset.tipId) === root.kmvTipAt) return;
+      root.kmvTipAt = el ? el.dataset.tipId : null;
+      root.kmvTipShow();
+    });
+    root.addEventListener('pointermove', e => { root.kmvTipXY = [e.clientX, e.clientY]; });
+    root.addEventListener('pointerdown', () => { root.kmvTipAt = null; root.kmvTipShow(); }, true);
+    if (root.host) root.host.addEventListener('pointerleave', () => { root.kmvTipAt = null; root.kmvTipShow(); });
+  }
+  const press = (e, type, arg, label, tip) => {
     e.type = 'button';
-    if (label){ e.title = label; e.setAttribute('aria-label', label); }
+    if (label) e.setAttribute('aria-label', label);
+    if (tip || label) tipOn(e, tip || label, type + ':' + (arg == null ? '' : arg));
     e.addEventListener('click', ev => { ev.stopPropagation(); act(type, arg); });
     return e;
   };
@@ -241,19 +303,19 @@ const kickIslandDraw = (root, view, act, SVG) => {
   });
 
   const ib = (it, menu) => {
-    const b = press(h('button', 'ib' + (it.on ? ' on' : '')), menu ? 'menuItem' : 'icon', it.k, menu ? null : NAMES[it.k]);
+    const b = press(h('button', 'ib' + (it.on ? ' on' : '')), menu ? 'menuItem' : 'icon', it.k, menu ? null : NAMES[it.k], menu ? null : it.tip);
     part(b, 'icon icon-' + it.k);
     b.append(svg(it.k));
     if (menu) b.append(h('span', null, NAMES[it.k]));
-    if (it.dot) b.append(h('i', 'dot'));
+    if (it.dot) b.append(h('i', it.dot === 'seen' ? 'dot seen' : 'dot'));
     b.setAttribute('aria-pressed', String(!!it.on));
     return b;
   };
   const hdr = h('div', 'hdr', part(h('h2', null, 'Chat'), 'title'), view.bar.items.map(it => ib(it)));
   if (view.bar.more){
-    const m = press(h('button', 'ib' + (view.bar.menuOpen ? ' open' : '')), 'more', null, 'More');
+    const m = press(h('button', 'ib' + (view.bar.menuOpen ? ' open' : '')), 'more', null, 'More', view.bar.moreTip);
     part(m, 'icon icon-more'); m.append(svg('more'));
-    if (view.bar.moreDot) m.append(h('i', 'dot'));
+    if (view.bar.moreDot) m.append(h('i', view.bar.moreDot === 'seen' ? 'dot seen' : 'dot'));
     hdr.append(m);
   }
   const head = (icon, label, card, ...extra) => {
@@ -261,7 +323,7 @@ const kickIslandDraw = (root, view, act, SVG) => {
     const x = press(h('button', 'x'), 'hide', card.kind, 'Hide (only for you)'); x.append(svg('up')); acts.append(x);
     return h('div', 'ch', svg(icon), label, acts);
   };
-  const mb = (label, type, arg, p) => part(press(h('button', 'mb', label), type, arg), p);
+  const mb = (label, type, arg, p, tip) => part(press(h('button', 'mb', label), type, arg, null, tip), p);
   const seen = root.kmvCards || new Set();
   root.kmvCards = new Set(view.cards.map(c => c.key));
   const cards = view.cards.map(c => {
@@ -274,22 +336,22 @@ const kickIslandDraw = (root, view, act, SVG) => {
     if (c.kind === 'pin'){
       const p = h('p', 'txt', text(c.text));
       if (c.lines) p.style.webkitLineClamp = String(c.lines); else p.classList.add('all');
-      el = h('div', 'card pin', head('pin', part(h('span', 'sent', 'Sent by ', name(c.sender, 'who')), 'sent'), c, c.unpin && mb('Unpin', 'unpin', null, 'mod')), part(p, 'lines'),
+      el = h('div', 'card pin', head('pin', part(h('span', 'sent', 'Sent by ', name(c.sender, 'who')), 'sent'), c, c.unpin && mb('Unpin', 'unpin', null, 'mod', 'Unpin it for everyone (asks first)')), part(p, 'lines'),
         c.by && part(h('div', 'by', 'Pinned by ', name(c.by), c.by.at ? ' at ' + new Date(c.by.at).toLocaleTimeString([], { timeStyle: 'short' }) : ''), 'by'));
     } else if (c.kind === 'prediction'){
       const st = c.state === 'LOCKED' ? 'Locked' : c.state === 'RESOLVED' ? 'Ended' : c.state === 'CANCELLED' ? 'Cancelled' : c.left != null ? clock(c.left) + ' left' : '';
-      el = h('div', 'card', head('predict', h('span', null, 'Prediction ', st && h('span', 't', '· ' + st)), c, c.manage && mb('Manage', 'manage', 'prediction', 'mod')),
+      el = h('div', 'card', head('predict', h('span', null, 'Prediction ', st && h('span', 't', '· ' + st)), c, c.manage && mb('Manage', 'manage', 'prediction', 'mod', 'Lock, end or cancel the prediction')),
         h('p', 'q', c.title),
         h('div', 'ocs', c.outcomes.map((o, i) => h('div', 'oc' + (o.winner ? ' win' : ''), h('span', null, o.title), h('b', 'c' + (i % 4), o.pct + '%')))),
         h('div', 'bar', c.outcomes.map((o, i) => { const e = h('i', 'c' + (i % 4)); e.style.flex = String(Math.max(o.pct, 1)); return e; })));
     } else {
-      el = h('div', 'card', head('poll', h('span', null, 'Poll ', h('span', 't', '· ' + (c.ended ? 'Ended' : clock(c.left) + ' left'))), c, c.manage && mb('Manage', 'manage', 'poll', 'mod')),
+      el = h('div', 'card', head('poll', h('span', null, 'Poll ', h('span', 't', '· ' + (c.ended ? 'Ended' : clock(c.left) + ' left'))), c, c.manage && mb('Manage', 'manage', 'poll', 'mod', 'Manage the poll on Kick')),
         h('p', 'q', c.title),
         h('div', 'opts', c.options.map(o => { const r = h('div', 'opt' + (o.mine ? ' mine' : '') + (o.winner ? ' win' : ''), h('span', null, o.label), h('b', null, o.pct + '%')); r.style.setProperty('--p', o.pct + '%'); return r; })));
     }
     if (!seen.has(c.key)) el.classList.add('new');   // (only a card that wasn't there arrives)
     el.classList.add('press');
-    el.title = 'Open on Kick';
+    tipOn(el, 'Open on Kick', 'open:' + c.kind);
     el.addEventListener('click', () => act('open', c.kind));
     return part(el, 'card card-' + c.kind + (c.kind === 'pin' ? '' : ' card-predict'));
   });
@@ -316,8 +378,9 @@ const kickIslandDraw = (root, view, act, SVG) => {
   if (panel) part(panel, 'panel panel-' + view.panel.kind);
   const menu = view.bar.more && view.bar.menuOpen && part(h('div', 'menu', view.bar.menu.map(it => ib(it, true))), 'menu');
   const isl = h('div', 'isl', hdr, cards, gifts);
-  const wrap = h('div', 'kmv' + (view.compact ? ' compact' : ''), isl, panel, menu);
+  const wrap = h('div', 'kmv' + (view.compact ? ' compact' : ''), isl, panel, menu, tip);
   root.replaceChildren(wrap);
+  root.kmvTipShow(true);
 };
 
 // The island's look, in its shadow root: Kick's own colours where its page has them
@@ -336,6 +399,10 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .ib.on { background: var(--card); color: var(--color-surface-fg-default, #fff); }
 .ib.open { background: #33373d; color: var(--color-surface-fg-default, #fff); }
 .ib .dot { position: absolute; top: 5px; right: 5px; width: 7px; height: 7px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 2px var(--bg); }
+.tip { position: absolute; z-index: 30; pointer-events: none; padding: 5px 9px; border-radius: 7px; background: #2f3338; color: #fff; font-size: 12px; font-weight: 600; line-height: 1.25; white-space: nowrap; box-shadow: 0 6px 18px rgb(0 0 0 / 45%); animation: kmv-tip .12s ease-out; }
+.tip[hidden] { display: none; }
+@keyframes kmv-tip { from { opacity: 0; transform: translateY(-2px); } }
+.ib .dot.seen { background: color-mix(in srgb, var(--sub) 55%, transparent); }
 .card { background: var(--card); border-radius: 12px; padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; position: relative; }
 .card.new { animation: arrive .35s cubic-bezier(.2,.8,.2,1); }
 .card.press { cursor: pointer; }
@@ -419,6 +486,8 @@ function kickIslandAgent(cfg, read, model, draw, css, icons){
   const kickIsland = () => document.querySelector('[data-island]');
   const kickButton = kind => document.querySelector(`[data-island] button[data-activity="${kind}"]`);
   const chattersButton = () => { const s = document.querySelector('[data-island] [data-header] svg[data-ds-icon="PeopleGroup"]'); return s && s.closest('button'); };
+  // While Kick's active chatters list is open, its island's header has a button back to the chat instead
+  const liveChatButton = () => { const s = document.querySelector('[data-island] [data-header] svg[data-ds-icon="ChatOutline"]'); return s && s.closest('button'); };
   if (!S.started){
     S.started = true;
     try { S.st = JSON.parse(localStorage.getItem('kmvIsland') || '{}') || {}; } catch { S.st = {}; }
@@ -460,7 +529,8 @@ function kickIslandAgent(cfg, read, model, draw, css, icons){
       try {
         const now = Date.now();
         d = S.read(S.qc.getQueryCache().getAll().map(q => [q.queryKey, q.state && q.state.data, q.state && q.state.dataUpdatedAt]), now);
-        d.chatters = !!chattersButton();
+        d.chattersOpen = !!liveChatButton();
+        d.chatters = d.chattersOpen || !!chattersButton();
         const r = S.model(d, c, S.st, now, S.host.clientWidth || isl.clientWidth || 320, act);
         S.st = r.st; S.save();
         const sig = JSON.stringify(r.view);
@@ -494,7 +564,14 @@ function kickIslandAgent(cfg, read, model, draw, css, icons){
     };
     S.act = (type, arg) => {
       const KIND = { pin: 'pinned_message', prediction: 'prediction', poll: 'poll' };
-      if ((type === 'icon' || type === 'menuItem') && arg === 'chatters'){ const b = chattersButton(); if (b) b.click(); }
+      if ((type === 'icon' || type === 'menuItem') && arg === 'chatters'){   // Kick's own list: opened, or closed again
+        const b = liveChatButton() || chattersButton();
+        if (b) b.click();
+        setTimeout(() => S.update(), 150);
+      } else if (type === 'icon' || type === 'menuItem'){   // another icon closes Kick's chatters list first
+        const b = liveChatButton();
+        if (b){ b.click(); setTimeout(() => S.update(), 150); }
+      }
       if (type === 'open'){ const b = kickButton(KIND[arg]); if (b) b.click(); return; }
       if (type === 'gift'){ const g = document.querySelector(`[data-island] [data-gift="${CSS.escape(arg)}"]`); const b = g && (g.matches('button') ? g : g.querySelector('button')); if (b) b.click(); return; }
       if (type === 'manage'){
@@ -507,8 +584,11 @@ function kickIslandAgent(cfg, read, model, draw, css, icons){
     };
     // Esc, or a press outside it, closes its panel or ⋯ menu
     document.addEventListener('keydown', e => {
-      if (e.key !== 'Escape' || !(S.st.panel || S.st.menu)) return;
-      e.preventDefault(); e.stopPropagation(); S.update({ type: 'close' });
+      if (e.key !== 'Escape') return;
+      if (S.st.panel || S.st.menu){ e.preventDefault(); e.stopPropagation(); S.update({ type: 'close' }); return; }
+      // (and Kick's active chatters list, unless you're typing)
+      const b = S.cfg.on && S.host && S.host.isConnected && liveChatButton(), t = e.target;
+      if (b && !(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))){ e.preventDefault(); e.stopPropagation(); b.click(); setTimeout(() => S.update(), 150); }
     }, true);
     document.addEventListener('pointerdown', e => {
       if ((S.st.panel || S.st.menu) && S.host && !e.composedPath().includes(S.host)) S.update({ type: 'close' });
