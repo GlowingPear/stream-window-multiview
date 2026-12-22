@@ -96,7 +96,7 @@ test('the improved island: off to start with (Kick\'s own shows); on, it replace
   assert.match(await shadow(r => r.querySelectorAll('.card')[1].innerText.replace(/\s+/g, ' ')), /Prediction · [45]:\d\d left Manage Who wins\? Blue 75% Red 25%/);
 });
 
-test('⌃ hides a card for you (once seen, its icon\'s dot is grey, green or none as set), its icon brings it back; the leaderboard opens under the bar with the cards hidden, and Esc closes it; Active chatters opens and closes Kick\'s list', T, async () => {
+test('⌃ hides a card for you (once seen, its icon\'s dot is grey, green or none as set), its icon brings it back; the leaderboard opens as part of the island, under its bar, with the cards hidden, and Esc closes it; Active chatters opens and closes Kick\'s list', T, async () => {
   await shadow(r => r.querySelector('.card-pin .x, [data-part~="card-pin"] .x').click());
   await until(() => shadow(r => r.querySelectorAll('.card').length === 1));
   const pinDot = () => shadow(r => { const e = r.querySelector('[data-part~="icon-pin"] .dot'); return e ? e.className : null; });
@@ -113,6 +113,8 @@ test('⌃ hides a card for you (once seen, its icon\'s dot is grey, green or non
   await shadow(r => r.querySelector('[data-part~="icon-board"]').click());
   await until(() => shadow(r => !!r.querySelector('.ov')));
   assert.equal(await shadow(r => r.querySelectorAll('.card').length), 0);
+  assert.deepEqual(await shadow(r => { const o = r.querySelector('.ov').getBoundingClientRect(), i = r.querySelector('.isl').getBoundingClientRect();
+    return [Math.round(o.top - i.bottom), Math.round(o.left - i.left), Math.round(o.width - i.width)]; }), [0, 0, 0], 'part of the island: right under its bar, as wide');
   assert.deepEqual(await shadow(r => [...r.querySelectorAll('.seg button')].map(b => b.textContent)), ['Weekly', 'Monthly', 'All time']);
   assert.equal(await shadow(r => r.querySelector('.lb').innerText.replace(/\s+/g, ' ').trim()), '1 tall_tree 2');
   await shadow(r => [...r.querySelectorAll('.seg button')].find(b => b.textContent === 'All time').click());
