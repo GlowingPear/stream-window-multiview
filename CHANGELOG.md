@@ -2,7 +2,10 @@
 
 Stream Multiview is in beta, so versions start with 0. Every update raises the last number (0.2.9 → 0.2.10 → 0.2.11 …). The middle number only goes up for a big milestone (0.2 → 0.3). Version 1.0 will be the first finished release.
 
-## 0.4.51 (current)
+## 0.4.52 (current)
+- Kick's activity island: the leaderboard and goals panels are part of the island
+
+## 0.4.51
 - Kick's activity island: grey dots once seen, tooltips, and Active chatters closes again
 
 ## 0.4.50
