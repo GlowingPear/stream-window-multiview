@@ -12,9 +12,9 @@ import { openPredictionForm } from './prediction.js';
 import { wireTabs } from '../../toolbar/toolbar.js';
 import { runIn } from '../../windows/view.js';
 
-/* Settings › Kick: its chat box (Always show quick emotes) and the improved activity island (in-site/island.js), with
-   a live preview of the island drawn from made-up data, and the island's bar icons in the same list as Settings ›
-   Windows › Title bar buttons (shared/order-list.js). Each Kick chat gets the settings as it loads, and again when
+/* Settings › Kick: the improved activity island (in-site/island.js), with a live preview of the island drawn from
+   made-up data, and the island's bar icons in the same list as Settings › Windows › Title bar buttons
+   (shared/order-list.js). Each Kick chat gets the settings as it loads, and again when
    they change (applyKickChat, from windows/views.js). */
 
 // The island's bar icons: [key, name, when it shows]
@@ -38,7 +38,7 @@ const KK_BAR_CHOICES = [
 const KK_MAX_NEVER = 3;
 // The switches and lists on the page, by their setting (each element's id is its setting's name): [key, kind, default]
 const KK_FIELDS = [
-  ['kickQuickEmotes', 'flag', true], ['kickIsland', 'flag', false],
+  ['kickIsland', 'flag', false],
   ['kickIslandPins', 'flag', true], ['kickIslandPredictions', 'flag', true], ['kickIslandPolls', 'flag', true],
   ['kickIslandGifts', 'flag', true], ['kickIslandGiftsAgain', 'flag', true], ['kickIslandPinLines', 'text', '3'],
   ['kickIslandPinnedBy', 'flag', true], ['kickIslandModButtons', 'flag', true], ['kickIslandBoard', 'text', 'last'],
@@ -84,7 +84,7 @@ const kkResetBar = () => { settings.remove('kickIslandBar'); kkChanged(); };
 function islandCfg(){
   const f = (k, on) => settings.flag(k, on);
   return {
-    qe: f('kickQuickEmotes', true), on: f('kickIsland', false),
+    on: f('kickIsland', false),
     auto: { pin: f('kickIslandPins', true), prediction: f('kickIslandPredictions', true), poll: f('kickIslandPolls', true), gifts: f('kickIslandGifts', true) },
     giftsAgain: f('kickIslandGiftsAgain', true), pinLines: +settings.text('kickIslandPinLines', '3') || 0, pinnedBy: f('kickIslandPinnedBy', true),
     modButtons: f('kickIslandModButtons', true), board: settings.text('kickIslandBoard', 'last'), compact: f('kickIslandCompact', false), dotsSeen: settings.text('kickIslandDotsSeen', 'grey'), bar: islandBar()
@@ -189,14 +189,13 @@ function renderKickPane(){
 
 // What this part does as the page starts (app.js runs each part's init(), in the order it lists).
 function init(){
-  if (!$('#kickTabs')) return;
+  if (!$('#kickIsland')) return;
   kkFields = Object.fromEntries(KK_FIELDS.map(([k]) => [k, $('#' + k)]));
   KK_FIELDS.forEach(([k, kind]) => kkFields[k].addEventListener('change', () => {
     settings.set(k, kind === 'flag' ? kkFields[k].checked : kkFields[k].value);
     kkChanged();
   }));
   $('#kickIslandOn').addEventListener('click', () => { settings.set('kickIsland', true); kkChanged(); });
-  wireTabs($('#kickTabs'), t => { document.querySelectorAll('#settingsDlg .kk-tab').forEach(p => { p.hidden = p.dataset.t !== t; }); renderKickPane(); });
   wireTabs($('#kickIslandTabs'), t => { document.querySelectorAll('#settingsDlg .kk-sub').forEach(p => { p.hidden = p.dataset.t !== t; }); renderKickPane(); });
   kkCardsPv = $('#kickIslandPreview'); kkBarPv = $('#kickBarPreview');
   // drawn at its width, once its tab shows (the chat box around it: its own height changes as it draws)

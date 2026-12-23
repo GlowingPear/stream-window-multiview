@@ -490,20 +490,9 @@
         <div class="act" id="caActivity" hidden></div>
       </section>
       <section class="st-pane kk-pane" data-s="kick" data-site="kick" hidden>
-        <h4>{name}</h4><p class="st-sub">Your {name} login, and how {name}'s chat looks: its chat box and the activity island at its top.</p>
+        <h4>{name}</h4><p class="st-sub">Your {name} login, and the activity island at the top of {name}'s chat.</p>
       <div class="am-row" data-p="kick"><i class="pdot"></i><div class="am-txt"><b>{name}</b><span class="am-st">Checking…</span></div>
         <button class="btn am-imp" title="Import the channels you follow into your saved channels">Import follows</button><button class="btn am-in">Log in</button><button class="btn am-sw">Switch</button><button class="btn am-out">Log out</button></div>
-        <div class="st-tabs" id="kickTabs" role="tablist" aria-label="{name}"><button role="tab" data-t="box" class="on" aria-selected="true">Chat box</button><button role="tab" data-t="island" aria-selected="false" tabindex="-1">Activity island</button></div>
-        <div class="st-subpane kk-tab" data-t="box">
-          <div class="kk-box">
-            <div class="kk-grp"><label class="st-opt kk-big"><span class="st-t">Always show quick emotes<small>Keeps {name}'s row of quick emotes above the chat box. {name} hides it until you click in the box, so pressing Reply or typing <b>:</b> to find an emote moves the chat down, and what you meant to click moves away.</small></span><input type="checkbox" class="st-sw" id="kickQuickEmotes" checked></label></div>
-            <div class="kk-qe" aria-hidden="true">
-              <div class="kk-qe-col"><span class="kk-qe-l">{name}'s own</span><div class="kk-qe-chat"><i></i><i></i><i></i></div><div class="kk-qe-box">Send a message</div><span class="kk-qe-n">Not typing: no emotes</span></div>
-              <div class="kk-qe-col on"><span class="kk-qe-l">Always shown</span><div class="kk-qe-chat"><i></i><i></i><i></i></div><div class="kk-qe-emo"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div><div class="kk-qe-box">Send a message</div><span class="kk-qe-n">The chat stays where it is</span></div>
-            </div>
-          </div>
-        </div>
-        <div class="st-subpane kk-tab" data-t="island" hidden>
           <label class="st-lead" id="kickIslandLead"><span class="st-t"><b>Improved activity island</b><small>The box at the top of {name}'s chat, drawn by the app: new pins, predictions and polls open together, and the rest are icons on one line. {name}'s own shows if the app can't read it.</small></span><input type="checkbox" class="st-sw" id="kickIsland" aria-label="Improved activity island"></label>
                     <div class="kk-rest" id="kickIslandRest">
           <div class="kk-subbar"><div class="st-tabs kk-subtabs" id="kickIslandTabs" role="tablist" aria-label="Activity island"><button role="tab" data-t="cards" class="on" aria-selected="true">Cards &amp; panels</button><button role="tab" data-t="bar" aria-selected="false" tabindex="-1">Bar icons</button></div>
@@ -547,7 +536,6 @@
             <div class="wb-list" id="kickBarList" role="list" aria-label="Activity island icons"></div>
           </div>
           </div>
-        </div>
       </section>
       <section class="st-pane" data-s="youtube" data-site="youtube" hidden>
         <h4>{name}</h4><p class="st-sub">Your {name} login, and how {name} streams play.</p>
