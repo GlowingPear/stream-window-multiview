@@ -257,7 +257,7 @@ test('without Kick\'s data (its page changed), Kick\'s own island stays', T, asy
   assert.equal(await chat(() => !!document.getElementById('kmv-island') || document.documentElement.hasAttribute('data-kmv-island')), false);
 });
 
-test('Settings › Kick › Activity island: the preview, as a mod or a viewer, lights what a setting changes; Bar icons: three Never in ⋯ at most', T, async () => {
+test('Settings › Kick › Activity island: the preview, as a mod or a viewer, lights what a setting changes; Bar icons: three Never in ⋯ at most, put in order among themselves', T, async () => {
   const w = a.win;
   await w.evaluate(() => window.openSettings('kick', { sub: 'island' }));
   const pv = fn => w.evaluate(src => new Function('r', 'return (' + src + ')(r)')(document.getElementById('kickIslandPreview').shadowRoot), fn.toString());
@@ -286,8 +286,18 @@ test('Settings › Kick › Activity island: the preview, as a mod or a viewer, 
   await w.click('#kickBarReset');
   assert.deepEqual([await choice('board'), await choice('predict'), await choice('poll'), await choice('pin')], ['room', 'never', 'never', 'never']);
   assert.equal(await w.evaluate(() => localStorage.getItem('kickMultiview.kickIslandBar')), null);
-  // Saved before Polls had an icon of its own (Predictions' was both): Polls comes after Predictions, in ⋯ as it is
+  // The Never in ⋯ ones are put in order among themselves (and stay after the rest)
   const list = () => w.evaluate(() => [...document.querySelectorAll('#kickBarList [data-k]')].map(e => e.dataset.k));
+  await w.evaluate(() => { const s = document.getElementById('kickBarWidth'); s.value = 340; s.dispatchEvent(new Event('input')); });
+  assert.deepEqual(await w.evaluate(() => [...document.querySelectorAll('#kickBarList .pinned')].map(e => [e.draggable, !!e.querySelector('.wb-grip svg')])), [[true, true], [true, true], [true, true]]);
+  await w.locator('#kickBarList [data-k=pin]').dragTo(w.locator('#kickBarList [data-k=predict]'), { targetPosition: { x: 40, y: 2 } });
+  assert.deepEqual(await list(), ['board', 'goals', 'gifts', 'chatters', 'pin', 'predict', 'poll']);
+  assert.deepEqual(await bar(), ['board', 'goals', 'gifts', 'chatters', 'pin', 'predict', 'poll'], 'the bar in the same order');
+  await w.locator('#kickBarList [data-k=poll]').dragTo(w.locator('#kickBarList [data-k=board]'), { targetPosition: { x: 40, y: 2 } });
+  await w.locator('#kickBarList [data-k=goals]').dragTo(w.locator('#kickBarList [data-k=pin]'), { targetPosition: { x: 40, y: 2 } });
+  assert.deepEqual(await list(), ['board', 'goals', 'gifts', 'chatters', 'pin', 'predict', 'poll'], 'not across: a pinned one among the rest, or one of the rest among the pinned');
+  await w.click('#kickBarReset');
+  // Saved before Polls had an icon of its own (Predictions' was both): Polls comes after Predictions, in ⋯ as it is
   await w.evaluate(() => localStorage.setItem('kickMultiview.kickIslandBar', JSON.stringify({ order: ['predict', 'board', 'goals', 'gifts', 'chatters', 'pin'], never: ['pin'], always: ['predict'], hidden: [] })));
   await w.click('#kickIslandTabs [data-t=cards]');
   await w.click('#kickIslandTabs [data-t=bar]');
