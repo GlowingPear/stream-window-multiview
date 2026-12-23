@@ -32,7 +32,7 @@ const cache = () => [
     { gift_transaction_id: 't3', created_at: ago(900), expires_at: ago(1), gift: { name: 'Gone', amount: 1 } }] } }, NOW]
 ];
 const CFG = { auto: { pin: true, prediction: true, poll: true, gifts: true }, giftsAgain: true, pinLines: 3, pinnedBy: true, modButtons: true, board: 'last', compact: false,
-  bar: { order: ['board', 'goals', 'gifts', 'chatters', 'predict', 'pin'], never: ['predict', 'pin'], always: [], hidden: [] } };
+  bar: { order: ['board', 'goals', 'gifts', 'chatters', 'predict', 'poll', 'pin'], never: ['predict', 'pin'], always: [], hidden: [] } };
 const cfg = (o = {}) => ({ ...CFG, ...o, auto: { ...CFG.auto, ...(o.auto || {}) }, bar: { ...CFG.bar, ...(o.bar || {}) } });
 const run = (d, c = cfg(), st = {}, act = null, width = 600, now = NOW) => model({ chatters: true, ...d }, c, st, now, width, act);
 
@@ -98,11 +98,13 @@ test('⌃ hides a card only until it\'s pressed again on its icon; a new one ope
   r = run(d, cfg(), r.st, { type: 'hide', arg: 'pin' });
   const next = { ...d, pin: { ...d.pin, id: 'm2' } };
   assert.equal(run(next, cfg(), r.st).view.cards[0].kind, 'pin', 'a new pin');
-  // Predictions and polls share one icon: it hides both, then shows both
+  // Predictions and polls each have their own icon
   r = run(d, cfg(), run(d).st, { type: 'icon', arg: 'predict' });
+  assert.deepEqual(r.view.cards.map(c => c.kind), ['pin', 'poll']);
+  assert.deepEqual([r.view.bar.items.find(i => i.k === 'predict').dot, r.view.bar.items.find(i => i.k === 'poll').dot], ['seen', false]);
+  r = run(d, cfg(), r.st, { type: 'icon', arg: 'poll' });
   assert.deepEqual(r.view.cards.map(c => c.kind), ['pin']);
-  assert.equal(r.view.bar.items.find(i => i.k === 'predict').dot, 'seen');
-  assert.deepEqual(run(d, cfg(), r.st, { type: 'icon', arg: 'predict' }).view.cards.map(c => c.kind), ['pin', 'prediction', 'poll']);
+  assert.deepEqual(run(d, cfg(), r.st, { type: 'icon', arg: 'predict' }).view.cards.map(c => c.kind), ['pin', 'prediction']);
 });
 
 test('with "opens by itself" off, a new one waits behind its icon, with a dot', () => {
@@ -110,7 +112,7 @@ test('with "opens by itself" off, a new one waits behind its icon, with a dot', 
   const r = run(d, cfg({ auto: { pin: false, prediction: false, poll: false, gifts: false } }));
   assert.deepEqual(r.view.cards, []);
   assert.equal(r.view.gifts, null);
-  assert.deepEqual(r.view.bar.items.filter(i => i.dot).map(i => i.k), ['gifts', 'predict', 'pin']);
+  assert.deepEqual(r.view.bar.items.filter(i => i.dot).map(i => i.k), ['gifts', 'poll', 'predict', 'pin']);
 });
 
 test('an icon\'s dot: green for something new you haven\'t seen, until its card shows (not behind a panel); once seen and hidden, grey, green or none as set', () => {
@@ -129,9 +131,9 @@ test('an icon\'s dot: green for something new you haven\'t seen, until its card 
   assert.equal(dot(r, 'pin'), 'new');
   r = run(d, cfg(), r.st, { type: 'close' });
   assert.equal(dot(r, 'pin'), false);
-  // The predictions' icon: green while either is new
+  // Predictions and polls: each icon's own
   r = run(d, cfg({ auto: { prediction: true, poll: false } }));
-  assert.equal(dot(r, 'predict'), 'new', 'the poll is new');
+  assert.deepEqual([dot(r, 'predict'), dot(r, 'poll')], [false, 'new'], 'the poll is new');
   // Once seen: green, or none
   const hidden = s => run(d, cfg({ dotsSeen: s }), run(d, cfg({ dotsSeen: s })).st, { type: 'hide', arg: 'pin' });
   assert.equal(dot(hidden('green'), 'pin'), 'new');
@@ -145,7 +147,7 @@ test('each icon\'s tooltip says what pressing it does, and "new" when it has a g
   const tips = v => Object.fromEntries(v.bar.items.map(i => [i.k, i.tip]));
   let r = run(d, cfg({ auto: { pin: true, prediction: true, poll: false, gifts: true } }));
   assert.deepEqual(tips(r.view), { board: 'Leaderboard', goals: 'Goals', gifts: 'Hide pinned gifts', chatters: 'Active chatters',
-    predict: 'Hide the prediction and poll · new', pin: 'Hide the pinned message' });
+    predict: 'Hide the prediction', poll: 'Show the poll · new', pin: 'Hide the pinned message' });
   r = run({ ...d, poll: null, chattersOpen: true }, cfg(), r.st, { type: 'icon', arg: 'board' });
   assert.deepEqual([tips(r.view).board, tips(r.view).chatters, tips(r.view).predict], ['Close the leaderboard', 'Back to the chat', 'Hide the prediction']);
   r = run(d, cfg(), r.st, { type: 'icon', arg: 'pin' });
@@ -188,27 +190,27 @@ test('a prediction that ended shows for 2 minutes after it was seen ending (or a
 test('the bar: icons with something to show, in your order, Never in ⋯ last; out of room they fold into ⋯ from the left', () => {
   const d = read(cache(), NOW);
   const keys = v => v.bar.items.map(i => i.k);
-  assert.deepEqual(keys(run(d).view), ['board', 'goals', 'gifts', 'chatters', 'predict', 'pin']);
+  assert.deepEqual(keys(run(d).view), ['board', 'goals', 'gifts', 'chatters', 'poll', 'predict', 'pin']);
   assert.equal(run(d).view.bar.more, false);
   const narrow = run(d, cfg(), {}, null, 200).view;
-  assert.deepEqual(keys(narrow), ['chatters', 'predict', 'pin']);
-  assert.deepEqual(narrow.bar.menu.map(i => i.k), ['board', 'goals', 'gifts']);
+  assert.deepEqual(keys(narrow), ['poll', 'predict', 'pin']);
+  assert.deepEqual(narrow.bar.menu.map(i => i.k), ['board', 'goals', 'gifts', 'chatters']);
   assert.equal(narrow.bar.more, true);
   const tiny = run(d, cfg(), {}, null, 120).view;
   assert.deepEqual(keys(tiny), ['predict', 'pin'], 'Never in ⋯ stays');
   const mine = run(d, cfg({ bar: { order: ['pin', 'chatters', 'board', 'goals', 'gifts', 'predict'], never: ['pin'], always: ['goals'], hidden: ['board'] } })).view;
-  assert.deepEqual(keys(mine), ['chatters', 'gifts', 'predict', 'pin']);
+  assert.deepEqual(keys(mine), ['chatters', 'gifts', 'predict', 'poll', 'pin'], 'an icon not in your order (Polls, new): at its end');
   assert.deepEqual(mine.bar.menu.map(i => i.k), ['goals']);
   const on = k => r => r.view.bar.items.find(i => i.k === k).on;
   assert.deepEqual([on('chatters')(run(d)), on('chatters')(run({ ...d, chattersOpen: true }))], [false, true], 'Active chatters shows when Kick\'s list is open');
   // What's open comes out of ⋯ onto the bar, lit, while it's open
-  const thin = cfg({ bar: { order: ['board', 'goals', 'gifts', 'chatters', 'predict', 'pin'], never: ['predict', 'pin'], always: ['goals'], hidden: [] } });
+  const thin = cfg({ bar: { order: ['board', 'goals', 'gifts', 'chatters', 'predict', 'poll', 'pin'], never: ['predict', 'pin'], always: ['goals'], hidden: [] } });
   const openList = run({ ...d, chattersOpen: true }, thin, {}, null, 200).view;
   assert.deepEqual([keys(openList), openList.bar.items.find(i => i.k === 'chatters').on], [['chatters', 'predict', 'pin'], true]);
-  assert.deepEqual(openList.bar.menu.map(i => i.k), ['board', 'gifts', 'goals']);
+  assert.deepEqual(openList.bar.menu.map(i => i.k), ['board', 'gifts', 'poll', 'goals']);
   const g = run(d, thin, {}, { type: 'menuItem', arg: 'goals' }, 200);
   assert.deepEqual([keys(g.view), g.view.bar.items[0].on], [['goals', 'predict', 'pin'], true], 'the goals panel, opened from ⋯');
-  assert.deepEqual(keys(run(d, thin, g.st, { type: 'close' }, 200).view), ['chatters', 'predict', 'pin'], 'closed: back in ⋯');
+  assert.deepEqual(keys(run(d, thin, g.st, { type: 'close' }, 200).view), ['poll', 'predict', 'pin'], 'closed: back in ⋯');
   const empty = run({ ...read([], NOW), chatters: false }).view;
   assert.deepEqual([empty.bar.items, empty.cards, empty.gifts, empty.bar.more], [[], [], null, false], 'nothing to show: just the bar');
   // ⋯ has a dot when something folded in it is new; the menu opens and its item runs and closes it

@@ -257,7 +257,7 @@ test('without Kick\'s data (its page changed), Kick\'s own island stays', T, asy
   assert.equal(await chat(() => !!document.getElementById('kmv-island') || document.documentElement.hasAttribute('data-kmv-island')), false);
 });
 
-test('Settings › Kick › Activity island: the preview, as a mod or a viewer, lights what a setting changes; Bar icons: two Never in ⋯ at most', T, async () => {
+test('Settings › Kick › Activity island: the preview, as a mod or a viewer, lights what a setting changes; Bar icons: three Never in ⋯ at most', T, async () => {
   const w = a.win;
   await w.evaluate(() => window.openSettings('kick', { sub: 'island' }));
   const pv = fn => w.evaluate(src => new Function('r', 'return (' + src + ')(r)')(document.getElementById('kickIslandPreview').shadowRoot), fn.toString());
@@ -276,14 +276,26 @@ test('Settings › Kick › Activity island: the preview, as a mod or a viewer, 
   // Bar icons
   await w.click('#kickIslandTabs [data-t=bar]');
   const choice = k => w.evaluate(k => document.querySelector(`#kickBarList [data-k="${k}"] .seg button.on`).dataset.cmd.split('.').pop(), k);
-  assert.deepEqual([await choice('pin'), await choice('predict'), await choice('chatters')], ['never', 'never', 'room']);
+  assert.deepEqual([await choice('pin'), await choice('predict'), await choice('poll'), await choice('chatters')], ['never', 'never', 'never', 'room']);
   await w.click('#kickBarList [data-k="board"] [data-cmd="kickbar.board.never"]');
-  assert.deepEqual([await choice('board'), await choice('predict'), await choice('pin')], ['never', 'room', 'never'], 'a third moves the first back to When out of room');
+  assert.deepEqual([await choice('board'), await choice('predict'), await choice('poll'), await choice('pin')], ['never', 'room', 'never', 'never'], 'a fourth moves the first back to When out of room');
   const bar = () => w.evaluate(() => [...document.getElementById('kickBarPreview').shadowRoot.querySelectorAll('.hdr .ib')].map(b => b.dataset.part.split('-').pop()));
-  assert.deepEqual(await bar(), ['goals', 'gifts', 'chatters', 'predict', 'board', 'pin']);
+  assert.deepEqual(await bar(), ['goals', 'gifts', 'chatters', 'predict', 'board', 'poll', 'pin'], 'predictions and polls: an icon each');
   await w.evaluate(() => { const s = document.getElementById('kickBarWidth'); s.value = 200; s.dispatchEvent(new Event('input')); });
-  assert.deepEqual(await bar(), ['predict', 'board', 'pin', 'more'], 'narrow: folded into ⋯ from the left, ⋯ last');
+  assert.deepEqual(await bar(), ['board', 'poll', 'pin', 'more'], 'narrow: folded into ⋯ from the left, ⋯ last');
   await w.click('#kickBarReset');
-  assert.deepEqual([await choice('board'), await choice('predict'), await choice('pin')], ['room', 'never', 'never']);
+  assert.deepEqual([await choice('board'), await choice('predict'), await choice('poll'), await choice('pin')], ['room', 'never', 'never', 'never']);
   assert.equal(await w.evaluate(() => localStorage.getItem('kickMultiview.kickIslandBar')), null);
+  // Saved before Polls had an icon of its own (Predictions' was both): Polls comes after Predictions, in ⋯ as it is
+  const list = () => w.evaluate(() => [...document.querySelectorAll('#kickBarList [data-k]')].map(e => e.dataset.k));
+  await w.evaluate(() => localStorage.setItem('kickMultiview.kickIslandBar', JSON.stringify({ order: ['predict', 'board', 'goals', 'gifts', 'chatters', 'pin'], never: ['pin'], always: ['predict'], hidden: [] })));
+  await w.click('#kickIslandTabs [data-t=cards]');
+  await w.click('#kickIslandTabs [data-t=bar]');
+  assert.deepEqual(await list(), ['predict', 'poll', 'board', 'goals', 'gifts', 'chatters', 'pin']);
+  assert.deepEqual([await choice('predict'), await choice('poll')], ['always', 'always']);
+  await w.evaluate(() => localStorage.setItem('kickMultiview.kickIslandBar', JSON.stringify({ order: ['board', 'goals', 'gifts', 'chatters', 'predict', 'pin'], never: ['predict', 'pin'], always: [], hidden: [] })));
+  await w.click('#kickIslandTabs [data-t=cards]');
+  await w.click('#kickIslandTabs [data-t=bar]');
+  assert.deepEqual([await choice('predict'), await choice('poll'), await choice('pin')], ['never', 'never', 'never'], 'Never in ⋯ as Predictions was');
+  await w.click('#kickBarReset');
 });

@@ -4,9 +4,9 @@ import { icon } from './icons.js';
 /* A bar's buttons as a list to put in order, each with a choice of where it goes (on the bar, in its ⋯ menu, ...):
    Settings › Windows › Title bar buttons (panels/settings/windows-pane.js) and Settings › Kick › Activity island › Bar
    icons (sites/kick/options.js). A row: a grip to drag it, its icon, its name with a line about it, and its choices. A
-   pinned row (always on the bar, next to ⋯) sits at the end and can't be dragged. Drawing the list again glides the
-   rows, and the preview's buttons, to their new places, and the one you moved lifts off the list on its way there, then
-   glows where it lands (a row's place before and after the change: FLIP).
+   pinned row (never in ⋯, next to it) sits at the end and can't be dragged; its line is pinnedSub, when given. Drawing
+   the list again glides the rows, and the preview's buttons, to their new places, and the one you moved lifts off the
+   list on its way there, then glows where it lands (a row's place before and after the change: FLIP).
    orderList(list, { keys(), row(k) → { name, sub, icon }, choices: [[value, label, tip]], choiceOf(k), pinned(k),
      pinnedSub, label(name), cmd(k, value), choose(k, value), move(k, to, after), preview, drawPreview(preview) })
    → { render() }. choose and move save; the caller draws again (render) once that's saved. */
@@ -30,7 +30,7 @@ function orderList(list, opts){
     });
   }
   const row = k => {
-    const { name, sub, icon: ico } = opts.row(k), c = opts.choiceOf(k), pinned = opts.pinned(k), line = pinned ? opts.pinnedSub : sub;
+    const { name, sub, icon: ico } = opts.row(k), c = opts.choiceOf(k), pinned = opts.pinned(k), line = pinned && opts.pinnedSub ? opts.pinnedSub : sub;
     const seg = element('div', { class: 'seg wb-seg', role: 'radiogroup', 'aria-label': opts.label(name) },
       ...opts.choices.map(([v, label, tip]) => element('button', { type: 'button', class: v === c ? 'on' : '', role: 'radio', 'aria-checked': String(v === c), title: tip,
         dataset: { cmd: opts.cmd(k, v) }, onclick: () => { movedK = k; opts.choose(k, v); } }, label)));

@@ -23,18 +23,19 @@ const KK_BAR = [
   ['goals', 'Goals', 'while the channel has a goal'],
   ['gifts', 'Pinned gifts', 'while there are some'],
   ['chatters', 'Active chatters', 'opens the list of who\'s chatting'],
-  ['predict', 'Predictions and polls', 'while one is running'],
+  ['predict', 'Predictions', 'while one is running'],
+  ['poll', 'Polls', 'while one is running'],
   ['pin', 'Pinned message', 'while there is one']
 ];
 const KK_BAR_NAME = Object.fromEntries(KK_BAR.map(([k, n]) => [k, n]));
-const KK_BAR_DEFAULT = { order: KK_BAR.map(b => b[0]), never: ['predict', 'pin'], always: [], hidden: [] };
+const KK_BAR_DEFAULT = { order: KK_BAR.map(b => b[0]), never: ['predict', 'poll', 'pin'], always: [], hidden: [] };
 const KK_BAR_CHOICES = [
-  ['never', 'Never in ⋯', 'Always on the bar, next to ⋯ (two at most: a third moves the first back to When out of room)'],
+  ['never', 'Never in ⋯', 'On the bar next to ⋯ whenever it shows, however narrow the chat (three at most: a fourth moves the first back to When out of room)'],
   ['room', 'When out of room', 'On the bar while it fits, in ⋯ when the chat is narrow (from the left)'],
   ['always', 'Always in ⋯', 'Only in the ⋯ menu'],
   ['hidden', 'Hidden', 'Not on the bar, nor in ⋯']
 ];
-const KK_MAX_NEVER = 2;
+const KK_MAX_NEVER = 3;
 // The switches and lists on the page, by their setting (each element's id is its setting's name): [key, kind, default]
 const KK_FIELDS = [
   ['kickQuickEmotes', 'flag', true], ['kickIsland', 'flag', false],
@@ -45,12 +46,18 @@ const KK_FIELDS = [
 ];
 const KK_KEYS = [...KK_FIELDS.map(f => f[0]), 'kickIslandBar'];
 
-// The bar's icons as saved: { order, never (two at most), always, hidden }, with anything unknown left out and any
-// icon missing from the order added at its end
+// The bar's icons as saved: { order, never (three at most), always, hidden }, with anything unknown left out and any
+// icon missing from the order added at its end. Polls had Predictions' icon until it got its own: saved before that,
+// it comes after Predictions, placed as Predictions is
 function islandBar(){
   const v = settings.json('kickIslandBar', null) || {}, keys = KK_BAR.map(b => b[0]);
   const ok = a => Array.isArray(a) ? a.filter(k => keys.includes(k)) : null;
-  const order = [...new Set([...(ok(v.order) || []), ...KK_BAR_DEFAULT.order])];
+  const saved = ok(v.order) || [];
+  if (saved.includes('predict') && !saved.includes('poll')){
+    saved.splice(saved.indexOf('predict') + 1, 0, 'poll');
+    ['never', 'always', 'hidden'].forEach(n => { if (Array.isArray(v[n]) && v[n].includes('predict')) v[n] = [...v[n], 'poll']; });
+  }
+  const order = [...new Set([...saved, ...KK_BAR_DEFAULT.order])];
   const never = [...new Set(ok(v.never) || KK_BAR_DEFAULT.never)].slice(-KK_MAX_NEVER);
   const always = (ok(v.always) || []).filter(k => !never.includes(k));
   const hidden = (ok(v.hidden) || []).filter(k => !never.includes(k) && !always.includes(k));
@@ -112,7 +119,7 @@ function kkFakeData(now, mod, poll){
   };
 }
 // What pointing at a setting lights up: the parts it changes, or opens them to show it
-const KK_LIGHTS = { 'card-pin': ['card-pin', 'icon-pin'], 'card-prediction': ['card-prediction', 'icon-predict'], 'card-poll': ['card-poll', 'icon-predict'],
+const KK_LIGHTS = { 'card-pin': ['card-pin', 'icon-pin'], 'card-prediction': ['card-prediction', 'icon-predict'], 'card-poll': ['card-poll', 'icon-poll'],
   gifts: ['gifts', 'icon-gifts'], lines: ['lines'], by: ['by'], mod: ['mod'], 'panel-board': ['panel-board', 'icon-board'], compact: [], dot: ['icon-pin'] };
 let kkCardsPv, kkBarPv, kkCardsSt = {}, kkBarSt = {}, kkLight = null, kkAsMod = true, kkBarWidth = 340, kkBarList;
 const kkStage = el => {
@@ -156,7 +163,7 @@ function drawBarPreview(act){
   if (!kkBarPv) return;
   const now = Date.now(), cfg = { ...islandCfg(), auto: {} };
   kkBarPv.style.width = kkBarWidth + 'px';
-  const r = kickIslandModel(kkFakeData(now, true, false), cfg, kkBarSt, now, kkBarWidth, act && act.type === 'icon' && act.arg !== 'board' && act.arg !== 'goals' ? null : act);
+  const r = kickIslandModel({ ...kkFakeData(now, true, false), poll: kkFakeData(now, true, true).poll }, cfg, kkBarSt, now, kkBarWidth, act && act.type === 'icon' && act.arg !== 'board' && act.arg !== 'goals' ? null : act);
   kkBarSt = r.st;
   r.view.cards = []; r.view.gifts = null;
   [...r.view.bar.items, ...r.view.bar.menu].forEach(it => { it.dot = false; it.on = it.on && (it.k === 'board' || it.k === 'goals'); });
@@ -217,7 +224,7 @@ function init(){
   kkBarList = orderList($('#kickBarList'), {
     keys: () => kkBarKeys(islandBar()),
     row: k => { const [, name, when] = KK_BAR.find(b => b[0] === k); return { name, sub: when, icon: KICK_ISLAND_ICONS[k] }; },
-    choices: KK_BAR_CHOICES, choiceOf: k => kkBarChoice(islandBar(), k), pinned: k => islandBar().never.includes(k), pinnedSub: 'always on the bar, next to ⋯',
+    choices: KK_BAR_CHOICES, choiceOf: k => kkBarChoice(islandBar(), k), pinned: k => islandBar().never.includes(k),   // (its line stays when it shows: a Never in ⋯ icon is on the bar only then)
     label: name => `${name}: in the ⋯ menu`, cmd: (k, v) => `kickbar.${k}.${v}`, choose: setBarChoice, move: moveBarIcon, preview: kkBarPv, drawPreview: () => drawBarPreview()
   });
   $('#kickBarReset').onclick = kkResetBar;

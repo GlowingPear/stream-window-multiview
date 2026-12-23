@@ -106,7 +106,8 @@ const kickIslandModel = (d, cfg, st0, now, width, act) => {
     const k = a.arg;
     if (a.type === 'menuItem') st.menu = false;
     if (k === 'pin') show('pin', !shownNow('pin'));
-    else if (k === 'predict'){ const on = !(shownNow('prediction') || shownNow('poll')); show('prediction', on); show('poll', on); }
+    else if (k === 'predict') show('prediction', !shownNow('prediction'));
+    else if (k === 'poll') show('poll', !shownNow('poll'));
     else if (k === 'board' || k === 'goals'){ st.panel = st.panel === k ? null : k; st.boardSel = null; }
     else if (k === 'gifts'){ st.giftsShown = !(st.giftsShown == null ? !!auto.gifts : st.giftsShown); st.giftSeen = giftTop; }
     if (k !== 'board' && k !== 'goals') st.panel = null;
@@ -134,7 +135,7 @@ const kickIslandModel = (d, cfg, st0, now, width, act) => {
   // The bar's icons: the ones with something to show, in your order; Never in ⋯ ones last, next to ⋯
   const anyRows = b => !!b && ['week', 'month', 'all'].some(r => b[r] && b[r].length);
   const has = { board: anyRows(d.board.gifts) || anyRows(d.board.kicks), goals: d.goals.length > 0, gifts: d.gifts.length > 0, chatters: d.chatters !== false,
-    predict: !!(keys.prediction || keys.poll), pin: !!keys.pin };
+    predict: !!keys.prediction, poll: !!keys.poll, pin: !!keys.pin };
   if (st.panel && !has[st.panel]) st.panel = null;
   // What you've seen: a card that's on screen (not behind a panel), the pinned gifts' row while it shows
   if (!st.panel){
@@ -146,18 +147,17 @@ const kickIslandModel = (d, cfg, st0, now, width, act) => {
   const dotOf = k => !keys[k] ? false : st.viewed[k] !== keys[k] ? 'new' : !shownNow(k) ? seenDot : false;
   const both = (a, b) => a === 'new' || b === 'new' ? 'new' : a || b;
   const bar = cfg.bar || {}, never = bar.never || [], always = bar.always || [], hidden = bar.hidden || [];
-  const order = (bar.order || []).filter(k => k in has);
+  const order = [...new Set([...(bar.order || []).filter(k => k in has), ...Object.keys(has)])];   // (one not in it: at the end)
   const shown = order.filter(k => has[k] && !hidden.includes(k));
   // Each icon's tooltip: what pressing it does
-  const what = keys.prediction && keys.poll ? 'the prediction and poll' : keys.poll ? 'the poll' : 'the prediction';
   const TIP = { board: on => on ? 'Close the leaderboard' : 'Leaderboard', goals: on => on ? 'Close goals' : 'Goals',
     gifts: on => (on ? 'Hide' : 'Show') + ' pinned gifts', chatters: on => on ? 'Back to the chat' : 'Active chatters',
-    predict: on => (on ? 'Hide ' : 'Show ') + what, pin: on => (on ? 'Hide' : 'Show') + ' the pinned message' };
+    predict: on => (on ? 'Hide' : 'Show') + ' the prediction', poll: on => (on ? 'Hide' : 'Show') + ' the poll', pin: on => (on ? 'Hide' : 'Show') + ' the pinned message' };
   const item = k => {
-    const on = k === 'pin' ? shownNow('pin') : k === 'predict' ? shownNow('prediction') || shownNow('poll') : k === 'gifts' ? giftsShown
+    const card = { pin: 'pin', predict: 'prediction', poll: 'poll' }[k];
+    const on = card ? shownNow(card) : k === 'gifts' ? giftsShown
       : k === 'chatters' ? !!d.chattersOpen : st.panel === k;
-    const dot = k === 'pin' ? dotOf('pin') : k === 'predict' ? both(dotOf('prediction'), dotOf('poll'))
-      : k === 'gifts' ? (giftsShown ? false : giftTop !== st.giftSeen ? 'new' : seenDot) : false;
+    const dot = card ? dotOf(card) : k === 'gifts' ? (giftsShown ? false : giftTop !== st.giftSeen ? 'new' : seenDot) : false;
     return { k, on, dot, tip: TIP[k](on) + (dot === 'new' ? ' · new' : '') };
   };
   const fixed = shown.filter(k => never.includes(k));
@@ -244,7 +244,7 @@ const KICK_ISLAND_ICONS = {
 /* Draws the model's view into root (a shadow root, with KICK_ISLAND_CSS). act(type, arg): a press. SVG: its icons
    (KICK_ISLAND_ICONS). Each part carries data-part, for Settings' preview to point at. */
 const kickIslandDraw = (root, view, act, SVG) => {
-  const NAMES = { board: 'Leaderboard', goals: 'Goals', gifts: 'Pinned gifts', chatters: 'Active chatters', predict: 'Predictions and polls', pin: 'Pinned message' };
+  const NAMES = { board: 'Leaderboard', goals: 'Goals', gifts: 'Pinned gifts', chatters: 'Active chatters', predict: 'Predictions', poll: 'Polls', pin: 'Pinned message' };
   const h = (tag, cls, ...kids) => {
     const e = document.createElement(tag);
     if (cls) e.className = cls;
