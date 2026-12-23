@@ -26,6 +26,6 @@ The activity island is the box at the top of Kick's chat with the pinned message
 - **Compact** makes the bar and the cards smaller, so the chat gets more room. With nothing to show, the island is just its bar.
 
 ## Which icons show (Settings > Kick, Activity island, Bar icons)
-- The same list as the title bars' buttons in Settings > Windows: drag the rows to order the icons, and pick for each one **Never in ⋯** (at most two), **When out of room**, **Always in ⋯** or **Hidden**. The bar under the list shows the result, with a slider for the chat's width. **Reset** goes back to the app's choices.
+- The same list as the title bars' buttons in Settings > Windows: drag the rows to order the icons, and pick for each one **Never in ⋯** (at most three), **When out of room**, **Always in ⋯** or **Hidden**. The bar under the list shows the result, with a slider for the chat's width. **Reset** goes back to the app's choices.
 
 > If Kick changes its chat so the app can't read it, Kick's own activity island shows instead.
