@@ -487,7 +487,7 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .compact .ch { font-size: 11px; min-height: 20px; } .compact .txt, .compact .q { font-size: 12px; } .compact .ocs, .compact .opt { font-size: 11.5px; }
 .compact .gift { height: 24px; font-size: 11px; } .compact .gift i { width: 16px; height: 16px; }
 .compact .ov { padding: 1px 8px 8px; gap: 6px; border-radius: 0 0 12px 12px; } .kmv.compact:has(.ov) .isl { border-radius: 12px 12px 0 0; }
-.kmv-hl { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 9px; }
+.kmv-hl { outline: 2px solid var(--green); outline-offset: 2px; border-radius: 9px; z-index: 1; }   /* (above the icon next to it: an open one's background would cover the outline) */
 `;
 
 /* In Kick's chat page: the island, with Kick's own hidden (chatCss in sites/kick/site.js: while <html data-kmv-island>,
