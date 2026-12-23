@@ -2,7 +2,11 @@
 
 Stream Multiview is in beta, so versions start with 0. Every update raises the last number (0.2.9 → 0.2.10 → 0.2.11 …). The middle number only goes up for a big milestone (0.2 → 0.3). Version 1.0 will be the first finished release.
 
-## 0.4.53 (current)
+## 0.4.54 (current)
+- Kick's activity island: polls show each option's votes, and you can vote from the island
+- Kick's activity island: predictions and polls each have their own icon
+
+## 0.4.53
 - Kick's activity island: the leaderboard shows numbers in full up to 9,999,999, with the full number on hover above that
 
 ## 0.4.52
