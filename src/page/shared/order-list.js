@@ -4,8 +4,8 @@ import { icon } from './icons.js';
 /* A bar's buttons as a list to put in order, each with a choice of where it goes (on the bar, in its ⋯ menu, ...):
    Settings › Windows › Title bar buttons (panels/settings/windows-pane.js) and Settings › Kick › Activity island › Bar
    icons (sites/kick/options.js). A row: a grip to drag it, its icon, its name with a line about it, and its choices. A
-   pinned row (never in ⋯, next to it) sits at the end and can't be dragged; its line is pinnedSub, when given. Drawing
-   the list again glides the rows, and the preview's buttons, to their new places, and the one you moved lifts off the
+   pinned row (never in ⋯, next to it) sits at the end, with the other pinned ones, and is dragged only among them (when
+   there's more than one); its line is pinnedSub, when given. Drawing the list again glides the rows, and the preview's buttons, to their new places, and the one you moved lifts off the
    list on its way there, then glows where it lands (a row's place before and after the change: FLIP).
    orderList(list, { keys(), row(k) → { name, sub, icon }, choices: [[value, label, tip]], choiceOf(k), pinned(k),
      pinnedSub, label(name), cmd(k, value), choose(k, value), move(k, to, after), preview, drawPreview(preview) })
@@ -29,26 +29,27 @@ function orderList(list, opts){
       else if (d) e.animate([{ transform: at(1) }, { transform: 'none' }], { duration: 420, easing: EASE });
     });
   }
-  const row = k => {
+  const row = (k, _, keys) => {
     const { name, sub, icon: ico } = opts.row(k), c = opts.choiceOf(k), pinned = opts.pinned(k), line = pinned && opts.pinnedSub ? opts.pinnedSub : sub;
     const seg = element('div', { class: 'seg wb-seg', role: 'radiogroup', 'aria-label': opts.label(name) },
       ...opts.choices.map(([v, label, tip]) => element('button', { type: 'button', class: v === c ? 'on' : '', role: 'radio', 'aria-checked': String(v === c), title: tip,
         dataset: { cmd: opts.cmd(k, v) }, onclick: () => { movedK = k; opts.choose(k, v); } }, label)));
-    const r = element('div', { class: 'wb-row' + (pinned ? ' pinned' : ''), role: 'listitem', draggable: pinned ? 'false' : 'true', dataset: { k, st: name, stSub: line } },
-      element('span', { class: 'wb-grip', html: pinned ? '' : icon.grip, title: pinned ? '' : 'Drag to change the order on the bar' }),
+    const drag = !pinned || keys.filter(x => opts.pinned(x)).length > 1;   // (a pinned one: among the pinned ones)
+    const r = element('div', { class: 'wb-row' + (pinned ? ' pinned' : ''), role: 'listitem', draggable: drag ? 'true' : 'false', dataset: { k, st: name, stSub: line } },
+      element('span', { class: 'wb-grip', html: drag ? icon.grip : '', title: drag ? 'Drag to change the order on the bar' : '' }),
       element('span', { class: 'wb-ico', html: ico || '' }),
       element('span', 'wb-name', element('b', null, name), element('small', null, line)), seg);
     r.addEventListener('dragstart', e => { dragK = k; r.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; });
     r.addEventListener('dragend', () => { dragK = null; r.classList.remove('dragging'); list.querySelectorAll('.drop-before, .drop-after').forEach(x => x.classList.remove('drop-before', 'drop-after')); });
     r.addEventListener('dragover', e => {
-      if (!dragK || dragK === k || pinned) return;
+      if (!dragK || dragK === k || opts.pinned(dragK) !== pinned) return;
       e.preventDefault();
       const after = e.offsetY > r.offsetHeight / 2;
       r.classList.toggle('drop-after', after); r.classList.toggle('drop-before', !after);
     });
     r.addEventListener('dragleave', () => r.classList.remove('drop-before', 'drop-after'));
     r.addEventListener('drop', e => {
-      e.preventDefault(); if (!dragK || dragK === k) return;
+      e.preventDefault(); if (!dragK || dragK === k || opts.pinned(dragK) !== pinned) return;
       movedK = dragK; opts.move(dragK, k, r.classList.contains('drop-after'));
     });
     return r;
