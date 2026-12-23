@@ -15,7 +15,7 @@ const TOPICS = new Set([
   'streamers',   // linked channels: the streamers, their accounts, and the switch (platforms/linked.js)
   'tabs',        // which tab a window with several sites shows, and its tabs (windows/frames.js)
   'barButtons',  // Settings › Windows: the title bars' names and buttons (panels/settings/windows-pane.js)
-  'kickOptions', // Settings › Kick: quick emotes and the activity island's settings (sites/kick/options.js)
+  'kickOptions', // Settings › Kick: the activity island's settings (sites/kick/options.js)
   'live',        // what the live checks last said about them
   'chatZoom',    // Settings › Chat › Chat text size (chat/chat-zoom.js)
   'allHealth',   // a site's part of ALL stopped working, or works again (chat/all-health.js)

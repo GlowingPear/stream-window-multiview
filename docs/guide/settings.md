@@ -16,7 +16,7 @@ order: 27
 - **Linked channels**: a streamer on several sites as one ([Linked channels](linked-channels.md)): the switch (off until you turn it on), then Tabs, Playing, Live & raids, Suggestions and Linked streamers.
 - **Connected apps**: link with Pear Drops (see below).
 - **Notifications**: Do not disturb at the top, then three tabs. **Alerts**, for each kind (mentions, likely spam, a saved channel going live, raids, the app's own messages): a pop-up in the app, a desktop notification (never, when the app isn't in front, or always) and a sound. **Bell & pop-ups**: what the red number on the bell counts and where pop-ups show. **Desktop**: desktop notifications on or off for everything, and a test to check your computer lets them through.
-- **Kick**: your Kick login, then two tabs: **Chat box** (always show quick emotes) and **Activity island** (the improved activity island, its cards and its bar's icons). See [Kick's chat](kick-chat.md).
+- **Kick**: your Kick login, and the improved activity island, its cards and its bar's icons. See [Kick's chat](kick-chat.md).
 - **YouTube**: your YouTube login, skipping ads, YouTube's cookie question, liking streams automatically and the YouTube API key (see below).
 - **Mentions**: your Kick and Twitch usernames, other words that mean you (nicknames), and how a chat window gets your attention when someone mentions you (see Alerts below).
 - **Spam alerts**: for moderators (see below).

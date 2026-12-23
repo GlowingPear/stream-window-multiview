@@ -180,7 +180,7 @@ function mountView(w){
       if (w.kind === 'chat') focusBoxNow(w);                 // Tab switched to it while it loaded (windows/frames.js)
       if (w.kind === 'chat') chatLoginCheck(w);              // does it show you signed out, though the app has your login? (toolbar/login-lost.js)
       applyChatView(w);
-      if (w.kind === 'chat') applyKickChat(w, frame);         // Settings › Kick: quick emotes and the activity island (sites/kick/options.js)
+      if (w.kind === 'chat') applyKickChat(w, frame);         // Settings › Kick: the activity island (sites/kick/options.js)
     });
   }
 }

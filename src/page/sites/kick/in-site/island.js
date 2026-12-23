@@ -491,14 +491,13 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 `;
 
 /* In Kick's chat page: the island, with Kick's own hidden (chatCss in sites/kick/site.js: while <html data-kmv-island>,
-   Kick's shows only while its detail page is open, and ours hides then). cfg: the settings (kickIslandModel's, and qe:
-   Always show quick emotes; on: the improved island). api: kickApi (in-site/api.js), for a vote on the poll. Run again with new settings. Without Kick's cache (its page has
+   Kick's shows only while its detail page is open, and ours hides then). cfg: the settings (kickIslandModel's, and on: the
+   improved island). api: kickApi (in-site/api.js), for a vote on the poll. Run again with new settings. Without Kick's cache (its page has
    changed), Kick's own island stays. */
 function kickIslandAgent(cfg, read, model, draw, css, icons, api){
   const S = window.__kmvIsland || (window.__kmvIsland = {});
   const de = document.documentElement;
   Object.assign(S, { cfg, read, model, draw, icons, api });
-  de.toggleAttribute('data-kmv-qe', !!cfg.qe);
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const kickIsland = () => document.querySelector('[data-island]');
   const kickButton = kind => document.querySelector(`[data-island] button[data-activity="${kind}"]`);

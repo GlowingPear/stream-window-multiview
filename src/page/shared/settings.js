@@ -42,9 +42,9 @@ const SETTING_NAMES = new Set([
   // Settings › Shoutouts (chat/shoutout.js): on, only where you're a mod, sending, the message, the channels' cards (#300's People rows, moved over), Twitch's own, asking again, a run's size, streamers only, the list first;
   // who's who (their address, last game, whether they stream) and when you shouted them out
   'shoutOn', 'shoutModOnly', 'shoutSend', 'shoutText', 'shoutChannels', 'shoutPeople', 'shoutTwitch', 'shoutAgain', 'shoutRunN', 'shoutStreamers', 'shoutListFirst', 'shoutKnown', 'shoutSent',
-  // Settings › Kick: Always show quick emotes, and the improved activity island: on, what opens by itself, pinned
+  // Settings › Kick: the improved activity island: on, what opens by itself, pinned
   // messages' lines and who pinned them, mod buttons, the leaderboard's first tab, compact, and the bar's icons
-  'kickQuickEmotes', 'kickIsland', 'kickIslandPins', 'kickIslandPredictions', 'kickIslandPolls', 'kickIslandGifts', 'kickIslandGiftsAgain',
+  'kickIsland', 'kickIslandPins', 'kickIslandPredictions', 'kickIslandPolls', 'kickIslandGifts', 'kickIslandGiftsAgain',
   'kickIslandPinLines', 'kickIslandPinnedBy', 'kickIslandModButtons', 'kickIslandBoard', 'kickIslandCompact', 'kickIslandDotsSeen', 'kickIslandBar',
   // YouTube
   'ytSkip', 'ytConsent', 'ytAutoLike', 'ytAutoLiked', 'ytChatView', 'ruAutoLike', 'ruAutoLiked',
@@ -70,7 +70,7 @@ const SYNCED = new Set([
   'chatOverlay', 'chatOverlayOff', 'chatOverlayKeep', 'chatOverlaySecs', 'chatOverlayLines', 'chatCounts',
   'shoutOn', 'shoutModOnly', 'shoutSend', 'shoutText', 'shoutChannels', 'shoutTwitch', 'shoutAgain', 'shoutRunN', 'shoutStreamers', 'shoutListFirst',
   'ytSkip', 'ytAutoLike', 'ytChatView', 'ruAutoLike',
-  'kickQuickEmotes', 'kickIsland', 'kickIslandPins', 'kickIslandPredictions', 'kickIslandPolls', 'kickIslandGifts', 'kickIslandGiftsAgain',
+  'kickIsland', 'kickIslandPins', 'kickIslandPredictions', 'kickIslandPolls', 'kickIslandGifts', 'kickIslandGiftsAgain',
   'kickIslandPinLines', 'kickIslandPinnedBy', 'kickIslandModButtons', 'kickIslandBoard', 'kickIslandCompact', 'kickIslandDotsSeen', 'kickIslandBar',
   'startMuted', 'autoPause', 'snap', 'quality', 'qualityFit', 'qualityHidden'
 ]);

@@ -1,5 +1,4 @@
-// Settings › Kick in the real desktop app: Always show quick emotes, and the improved activity island drawn in a Kick
-// chat instead of Kick's own: its cards, Unpin (pressing Kick's own, out of sight), Manage, a card opening Kick's own page,
+// Settings › Kick in the real desktop app: the improved activity island drawn in a Kick chat instead of Kick's own: its cards, Unpin (pressing Kick's own, out of sight), Manage, a card opening Kick's own page,
 // and Kick's own island when its data can't be read. The chat is a stand-in page (see app.js) given a copy of the parts
 // of Kick's chat the app uses: its island, its quick emotes, and its React Query cache, reached through a React fiber.
 const test = require('node:test');
@@ -72,19 +71,14 @@ const shadow = fn => chat(src => { const r = document.getElementById('kmv-island
 const display = sel => chat(sel => { const e = document.querySelector(sel); return e ? getComputedStyle(e).display : null; }, sel);
 const flip = id => a.win.evaluate(id => document.getElementById(id).click(), id);
 
-test('Always show quick emotes: on to start with, the row Kick hides while the box isn\'t focused stays; off, Kick\'s own way', T, async () => {
-  await until(async () => (await display('.qe')) === 'block');
-  await a.win.evaluate(() => window.openSettings('kick'));
-  assert.equal(await a.win.isChecked('#kickQuickEmotes'), true);
-  await flip('kickQuickEmotes');
-  await until(async () => (await display('.qe')) === 'none');
-  assert.equal(await a.win.evaluate(() => localStorage.getItem('kickMultiview.kickQuickEmotes')), '0');
-  await flip('kickQuickEmotes');
-  await until(async () => (await display('.qe')) === 'block');
+test('Kick\'s quick emotes are left to Kick (it shows them itself now): the app\'s script runs in its chat and the row stays as Kick has it', T, async () => {
+  await until(() => chat(() => !!window.__kmvIsland));
+  assert.equal(await display('.qe'), 'none');
+  assert.equal(await chat(() => document.documentElement.hasAttribute('data-kmv-qe')), false);
 });
 
 test('the improved island: off to start with (Kick\'s own shows); on, it replaces Kick\'s with the pin and the prediction open and stacked', T, async () => {
-  await a.win.click('#kickTabs [data-t=island]');
+  await a.win.evaluate(() => window.openSettings('kick'));
   assert.equal(await a.win.isChecked('#kickIsland'), false);
   assert.equal(await display('[data-island]'), 'flex');
   assert.equal(await chat(() => !!document.getElementById('kmv-island')), false);
