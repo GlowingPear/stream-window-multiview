@@ -59,7 +59,7 @@
 .kk-msgs p{margin:0}
 .kk-msgs b{font-weight:700;margin-right:5px}
 .kk-note{font-size:11px;color:var(--muted);line-height:1.4;margin:0 2px}
-.kk-barpv{display:flex;flex-direction:column;gap:6px;background:#0b0e0f;border:1px solid var(--line);border-radius:12px;padding:10px 10px 4px;margin:2px 0 10px}
+.kk-barpv{display:flex;flex-direction:column;gap:4px;background:#0b0e0f;border:1px solid var(--line);border-radius:12px;padding:8px 10px 2px;margin:2px 0 8px}
 .kk-barpv .kk-stage{min-height:48px;transition:width .2s}
 .kk-width{display:flex;align-items:center;gap:10px;font-size:11.5px;color:var(--muted);padding:2px 2px 4px}
 .kk-width .st-t{flex:none}
