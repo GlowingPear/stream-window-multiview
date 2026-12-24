@@ -105,6 +105,9 @@ function parseKick(frame){
     return u ? { site: 'kick', kind: 'unban', login: String(u).toLowerCase(), who: String(d.user.username || u), t: Date.now(), ...(by ? { by: String(by) } : {}) } : null;
   }
   if (ev === 'ChatroomClearEvent') return { site: 'kick', kind: 'clearall', t: Date.now() };
+  // a message of yours that Kick's moderation took (on your private channel, to every Kick chat you have open): its id,
+  // and the id its send gave it (client_ref: Kick's own chat box makes it up)
+  if (ev === 'ChatMessageModerated') return d.message_id || d.client_ref ? { site: 'kick', kind: 'moderated', msgId: String(d.message_id || ''), ref: String(d.client_ref || ''), t: Date.now() } : null;
   const kickEvent = kickEvents(ev, d);
   if (kickEvent) return kickEvent;
   // a message pinned (the whole message comes with it), or the pin taken down
@@ -159,13 +162,16 @@ const kickFeed = {
     GiftedSubscriptionsEvent: 'gifted subs', LuckyUsersWhoGotGiftSubscriptionsEvent: 'gifted subs', SubscriptionEvent: 'a sub', ChannelSubscriptionEvent: 'a sub',
     StreamHostedEvent: 'a raid coming in', StreamHostEvent: 'a raid coming in (on its other subscription)', ChatMoveToSupportedChannelEvent: 'a raid going out (its line: Open)', 'ChatMessageEvent:celebration': 'a resub shared with a message',
     PinnedMessageCreatedEvent: 'a pin', PinnedMessageDeletedEvent: 'a pin taken down', ChatroomUpdatedEvent: 'the chat’s modes (above the box)',
-    PollUpdateEvent: 'a poll and its votes (its card over ALL)', PollDeleteEvent: 'a poll deleted (its card goes)' },
+    PollUpdateEvent: 'a poll and its votes (its card over ALL)', PollDeleteEvent: 'a poll deleted (its card goes)',
+    ChatMessageModerated: 'a message of yours taken by Kick’s moderation (your line says so)' },
   ignored: { PointsUpdated: 'your channel points', GoalProgressUpdateEvent: 'the channel’s goal bar', GoalCreatedEvent: 'the channel’s goal bar (a new goal)', GoalAchievedEvent: 'the channel’s goal bar (a goal reached)', GiftsLeaderboardUpdated: 'the gift leaderboard',
     KicksLeaderboardUpdated: 'the Kicks leaderboard', NewSubscriberUpdatedEvent: 'the sub count (ChannelSubscriptionEvent is the sub)',
     NewActivityFeedEvent: 'the activity feed (the same subs and follows)', StopStreamBroadcast: 'the stream ending', StreamerIsLive: 'the stream starting',
     GamificationWatchTimeGoalReached: 'your watch-time goal', GamificationLevelUp: 'your Kick level going up', PredictionUpdated: 'a prediction (Kick’s own panel)', PredictionCreated: 'a prediction (Kick’s own panel)',
     KicksBalanceUpdated: 'your own Kicks balance (on your private channel)', ChatMessageSentEvent: 'a sub as a line in Kick’s chat (the same sub: SubscriptionEvent)',
-    ChatSettingsChanged: 'the chat’s modes again (the same change comes as ChatroomUpdatedEvent, shown above the box)' },
+    ChatSettingsChanged: 'the chat’s modes again (the same change comes as ChatroomUpdatedEvent, shown above the box)',
+    LivestreamUpdated: 'the stream’s title and category (on its window)', FollowerAdded: 'a new follower of your own channel (Kick’s chat doesn’t show follows)',
+    MintTransactionCompleted: 'your own Kick balance (on your private channel)', EventParticipantLeft: 'someone leaving a Kick event (Kick’s own panel)' },
   ignoredMore: kind => /^pusher(_internal)?:/.test(kind) ? 'the connection’s own' : '',
   kindOf: null,
   kickEvents, kickRaid, kickCelebration, kickParts, kickPics

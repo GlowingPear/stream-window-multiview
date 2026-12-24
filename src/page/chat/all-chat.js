@@ -137,6 +137,7 @@ function ingest(w, json, quiet = false, shown = false){
     if (m.kind === 'hype') return hypeNews(s, w.channel, m);
     if (m.kind === 'poll') return pollNews(s, w.channel, m);
     if (m.kind === 'automod') return heldMine(f, m);
+    if (m.kind === 'moderated') return moderatedMine(f, m);
     if (m.kind === 'marks') return markLine(f, m);
     if (m.kind === 'held') return heldNews(f, view, m, w.channel);
     if (m.kind === 'flags'){ if (!m.msg || f.byId.has('twitch:' + m.msgId) || notMod(w.channel)) return flagLine(f, m); m = { ...m.msg, flags: m.flags }; }   // (a restricted user's: its line is the flags' message)
@@ -1681,12 +1682,13 @@ async function post(view, w, { ch, text, send, emotes, pics, lock, threaded }){
 }
 async function deliver(view, w, p){
   const m = frameOf(w).find(o => o.kind === 'chat' && o.channel === p.ch), site = PLAT_NAME[p.site];
-  view.sending = true; setMine(p, 'sending'); syncSendB(view, w);
+  view.sending = true; p.moderated = false; setMine(p, 'sending'); syncSendB(view, w);
   let r;
   if (!m) r = 'gone';
   else { const t = p.send || p.text; r = await inTurn(m.channel, async () => { drawTab(m, true); const x = await inTime((async () => { await drawn(m); return pressed(m, p.threaded ? await sender.reply(m, p.lock.msg.id, t, p.lock.msg.sender) : await sender.send(m, t), t); })()); drawTab(m, false); return x; }); }
   view.sending = false; syncSendB(view, w);
   if (p.state === 'seen') return;   // (its chat brought it back already)
+  if (p.moderated) return;   // (the site's moderation took it while it was sending: its line says so)
   noteSend(p.ch, r, r === 'sent' ? '' : SEND_FAIL[r] ? SEND_FAIL[r](site) : '');   // (two failures in a row: ALL's health says so)
   if (r === 'sent' && p.cmd){ const f = feedOf(view.s), i = f.msgs.indexOf(p); if (i >= 0) f.msgs.splice(i, 1); p.state = 'dropped'; return flash(`Sent ${p.text.split(/\s/)[0]} on ${site}`); }
   if (r === 'sent' && p.state === 'held'){ slowStart(p.ch); return; }   // (AutoMod has it already: its line says so)
@@ -1752,6 +1754,18 @@ function heldMine(f, m){
   if (m.status === 'ALLOWED'){ setMine(p, 'sent'); setTimeout(() => { if (p.state === 'sent') setMine(p, 'unseen'); }, 15000); return; }
   p.why = m.status === 'DENIED' ? 'AutoMod held it, and a moderator didn\'t allow it' : 'AutoMod held it, and no moderator allowed it in time';
   p.late = false;
+  setMine(p, 'failed');
+}
+// Kick's moderation took a message of yours (Kick tells only you, on every Kick chat you have open, so it can come more
+// than once): its line, if its chat showed it, says it was deleted; else your newest line still on its way there says
+// it wasn't sent. (Its client_ref is the one Kick's own chat box made up for it: ALL can't match it.)
+function moderatedMine(f, m){
+  const line = m.msgId && f.byId.get(m.site + ':' + m.msgId);
+  if (line && line.kind === 'message'){ if (!line.deleted){ line.deleted = { by: '', secs: 0, who: `${PLAT_NAME[m.site]}’s moderation` }; redrawLine(line); } return; }
+  const p = [...f.msgs].reverse().find(x => x.kind === 'mine' && x.site === m.site && !x.cmd && /^(sending|sent|unseen)$/.test(x.state));
+  if (!p) return;
+  p.moderated = true; p.late = false;
+  p.why = `${PLAT_NAME[m.site]}’s moderation removed it`;
   setMine(p, 'failed');
 }
 // Twitch's marks on a message, to moderators (chat highlights): tags on its line. Marks that come before their message

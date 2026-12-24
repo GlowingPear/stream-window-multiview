@@ -65,6 +65,17 @@ test('Kick: deletions (with its AI moderation and the rule), bans; other frames 
     assert.equal(parseKick(f), null, f.slice(0, 40));
 });
 
+test('Kick: a message of yours taken by its moderation (on your private channel, without App\\Events), by its id and its send\'s; the stream updated, a follower, your balance: left out, with why', async () => {
+  const { parseKick, KNOWN, ignoredWhy } = await load();
+  const own = (event, data) => JSON.stringify({ push: { channel: 'private-4', pub: { data: { event, data: JSON.stringify(data) } } } });
+  const m = parseKick(own('ChatMessageModerated', { message_id: 'k66', client_ref: 'c-1', channel_id: 89, created_at: '2026-12-18T00:18:56Z' }));
+  assert.deepEqual([m.site, m.kind, m.msgId, m.ref], ['kick', 'moderated', 'k66', 'c-1']);
+  assert.equal(parseKick(own('ChatMessageModerated', { client_ref: 'c-2' })).msgId, '', 'without its id: its send\'s');
+  assert.equal(parseKick(own('ChatMessageModerated', { channel_id: 89 })), null, 'neither: nothing');
+  assert.ok(KNOWN.kick.ChatMessageModerated);
+  for (const k of ['LivestreamUpdated', 'FollowerAdded', 'MintTransactionCompleted', 'EventParticipantLeft']){ assert.ok(ignoredWhy('kick', k), k); assert.equal(parseKick(KF(k, { id: 1 })), null, k); }
+});
+
 test('Kick: a reward redeemed (with text: a message with the reward; without: an event), Kicks sent, subs, gifted subs, a raid', async () => {
   const { parseKick, KNOWN } = await load();
   const KE = (event, data) => JSON.stringify({ push: { channel: 'chatroom_1', pub: { data: { event, data: JSON.stringify(data) } } } });

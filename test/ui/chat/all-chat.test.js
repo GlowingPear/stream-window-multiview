@@ -1276,6 +1276,38 @@ test('ALL: what you send shows at once (sending, then sent) and the real line ta
   assert.equal(await page.locator('.al-mine-failed').count(), 0, 'its line goes');
 });
 
+test('ALL: Kick\'s moderation takes a message of yours: your line says it wasn\'t sent (once, though every Kick chat hears it; also while it was sending), Retry sends it again; one its chat showed is marked deleted', async t => {
+  const page = await allApp(t, { allOpen: '["s1"]' });
+  await page.waitForSelector('.all-view');
+  await page.evaluate(live => { window.openWins().forEach(w => { if (w.kind === 'chat') w.ready = true; }); window.smvNotes.liveStatus(live); }, LIVE);
+  await page.evaluate(() => { window.__sends = []; window.allChat.sender.send = (m, text) => new Promise(r => { window.__sends.push(text); window.__done = r; }); });
+  const mine = () => page.$$eval('.all-list .al-mine', l => l.map(e => e.className.replace(/.*al-mine-/, '') + ' | ' + e.textContent.replace(/\s+/g, ' ').trim()));
+  const took = id => JSON.stringify({ push: { channel: 'private-4', pub: { data: { event: 'ChatMessageModerated', data: JSON.stringify({ message_id: id, client_ref: 'c-' + id, channel_id: 89 }) } } } });
+  await page.fill('.all-in', 'a blocked word');
+  await page.press('.all-in', 'Enter');
+  await page.waitForFunction(() => window.__sends.length === 1);
+  await page.evaluate(() => window.__done('sent'));
+  await page.waitForSelector('.al-mine-sent');
+  for (let i = 0; i < 2; i++) await feed(page, 'quietkoala', { s: 'kick', raw: [took('k70')] });   // (each Kick chat open hears it)
+  assert.match((await mine())[0], /^failed \| .*a blocked wordNot sentKick’s moderation removed it/);
+  assert.equal((await mine()).length, 1, 'once');
+  // while it's still sending: the answer that comes after doesn't undo it; Retry sends it again
+  await page.click('.al-mine-failed [data-cmd="all.retry"]');
+  await page.waitForFunction(() => window.__sends.length === 2);
+  await feed(page, 'quietkoala', { s: 'kick', raw: [took('k71')] });
+  await page.evaluate(() => window.__done('sent'));
+  await page.waitForFunction(() => window.__sends.length === 2);
+  assert.match((await mine())[0], /^failed \| .*Kick’s moderation removed it/, 'still not sent');
+  assert.notEqual(await page.$eval('.all-send-b', b => b.title), 'Sending…', 'free to send again');
+  // one its chat showed already: marked deleted, by Kick's moderation
+  const KM = data => JSON.stringify({ push: { channel: 'chatrooms.1.v2', pub: { data: { event: 'App\\Events\\ChatMessageEvent', data: JSON.stringify(data) } } } });
+  await feed(page, 'quietkoala', { s: 'kick', raw: [KM({ id: 'k72', content: 'shown first', type: 'message', sender: { id: 2, username: 'MeKick', slug: 'mekick', identity: {} } }), took('k72')] });
+  assert.match((await lines(page)).find(l => /shown first/.test(l)), /^al-m al-del \| .*shown firstDeleted by Kick’s moderation/);
+  // nothing of yours on its way: nothing happens
+  await feed(page, 'quietkoala', { s: 'kick', raw: [took('k73')] });
+  assert.equal((await mine()).length, 1);
+});
+
 test('ALL: a chat that never answers can\'t leave your line on Sending: after the limit it\'s not sent, with why, and Retry works; if it went after all, the real line takes its place', async t => {
   const page = await allApp(t, { allOpen: '["s1"]' });
   await page.waitForSelector('.all-view');
