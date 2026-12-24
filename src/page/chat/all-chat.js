@@ -835,7 +835,7 @@ function lineEl(m){
   }
   // (someone's first message in this chat: Twitch's tag on it, to everyone, or its mark, to moderators; marked once)
   const first = m.first || (m.marks || []).some(x => x.type === 'first_time_chatter'), marks = (m.marks || []).filter(x => x.type !== 'first_time_chatter');
-  const cls = ['al-m', m.toMe === 'reply' ? 'al-rep' : m.toMe === 'at' || m.toMe === 'word' ? 'al-me' : '', m.spam ? 'al-spam' : '', m.bot ? 'al-bot' : '', m.deleted ? 'al-del' : '', m.highlight ? 'al-hl' : '',
+  const cls = ['al-m', m.toMe === 'reply' ? 'al-rep' : m.toMe === 'at' || m.toMe === 'word' ? 'al-me' : '', m.spam ? 'al-spam' : '', m.bot ? 'al-bot' : '', m.deleted ? 'al-del' : '', m.highlight ? 'al-hl' : '', m.animated ? 'al-anim' : '',
     m.announce ? 'al-ann al-ann-' + m.announce : '', m.redeem ? 'al-rw' : '', m.streak ? 'al-streak' : '', first ? 'al-first' : ''].filter(Boolean).join(' ');
   const hideBot = m.bot && !botsShown && !m.open;
   const body = hideBot ? element('span', 'al-hid', 'hidden') : m.tr && !m.trOrig ? element('span', 'al-txt', m.tr.text)
@@ -852,6 +852,7 @@ function lineEl(m){
     m.toMe === 'reply' && element('span', { class: 'al-tag al-tag-rp' + (m.bot ? ' soft' : '') }, m.bot ? 'TO YOU' : 'REPLY'),
     m.toMe === 'at' && m.bot && element('span', 'al-tag al-tag-rp soft', 'TO YOU'),
     m.highlight && element('span', 'al-tag al-tag-hl', 'Highlighted'),
+    m.animated && element('span', { class: 'al-tag al-tag-anim', title: 'Sent with a message effect (a power-up)' }, 'Animated'),
     first && element('span', { class: 'al-tag al-tag-first', title: MARKS.first_time_chatter[1]() }, MARKS.first_time_chatter[0]),
     ...flagTags(m),
     m.allowed && element('span', { class: 'al-held-end ok', title: `A moderator let it through after ${heldWho(m.site)} held it${heldByOf(m.site) ? '' : ' for review'}` }, '✓ allowed' + resolvedBy(m.allowed)),

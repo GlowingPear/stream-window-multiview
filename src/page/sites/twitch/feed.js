@@ -79,6 +79,7 @@ function parseTwitch(line){
   if (action) msg.action = true;
   if (g['msg-id'] === 'highlighted-message') msg.highlight = true;
   if (g['msg-id'] === 'gigantified-emote-message') msg.giant = true;   // (its emote, shown big, as Twitch's chat does)
+  if (g['msg-id'] === 'animated-message') msg.animated = g['animation-id'] || true;   // (a message effect, a power-up: its line shimmers)
   if (+g.bits){ msg.bits = +g.bits; msg.support = { kind: 'bits', who: msg.sender, n: msg.bits }; }
   if (g['custom-reward-id']) msg.redeem = { title: '', color: '' };   // (a channel points reward with text: Twitch's chat doesn't say which)
   if (g['first-msg'] === '1') msg.first = true;
@@ -271,7 +272,7 @@ function twitchSummary(ev, name, p, system, room){
   const total = +p['sender-count'] > 0 ? [{ text: ' · ' }, { strong: n(p['sender-count']) }, { text: ' total in the channel' }] : [];
   const community = (/ to (\S+)'s community/.exec(system || '') || [])[1] || room;
   const to = community ? [{ text: ` to ${community}’s community` }] : [];
-  const need = { submysterygift: 'mass-gift-count', raid: 'viewerCount', viewermilestone: 'value', bitsbadgetier: 'threshold', modiversary: 'months' }[ev];
+  const need = { submysterygift: 'mass-gift-count', raid: 'viewerCount', viewermilestone: 'value', bitsbadgetier: 'threshold', modiversary: 'months', gifteddropssummary: 'recipient-count' }[ev];
   if (need && !(+p[need] > 0)) return system ? [{ text: system }] : [{ strong: name }];   // (without its number: the site's own words)
   switch (ev){
     case 'sub': case 'resub': return [{ strong: name }, { text: ' subscribed' }, ...prime, ...months];
@@ -283,6 +284,16 @@ function twitchSummary(ev, name, p, system, room){
     // (they got a gift sub from the community and gave one on: who gave them theirs)
     case 'communitypayforward': return p['prior-gifter-anonymous'] === 'true' ? [{ strong: name }, { text: ' paid forward an anonymous gift sub' }]
       : [{ strong: name }, { text: ' paid forward the gift sub from ' }, { strong: p['prior-gifter-display-name'] || p['prior-gifter-user-name'] || 'someone' }];
+    // (they got a gift sub from someone and gave one on to someone else)
+    case 'standardpayforward': {
+      const to = p['recipient-display-name'] || p['recipient-user-name'], toWho = to ? [{ text: ' to ' }, { strong: to }] : [];
+      return p['prior-gifter-anonymous'] === 'true' ? [{ strong: name }, { text: ' paid forward an anonymous gift sub' }, ...toWho]
+        : [{ strong: name }, { text: ' paid forward ' }, { strong: p['prior-gifter-display-name'] || p['prior-gifter-user-name'] || 'someone' }, { text: '’s gift sub' }, ...toWho];
+    }
+    // (drops gifted to the chat, all at once: how many got one)
+    case 'gifteddropssummary': return [{ strong: name }, { text: ' gifted drops to ' }, { strong: plural(p['recipient-count'], 'viewer', 'viewers') }];
+    // (an emote they unlocked by levelling up, shared with the chat: its name)
+    case 'emotelevelingchestshare': return p['emote-token-0'] ? [{ strong: name }, { text: ' shared ' }, { strong: p['emote-token-0'] }, { text: ' from an emote chest' }] : [{ strong: name }, { text: ' shared an emote chest' }];
     case 'bitsbadgetier': return [{ strong: name }, { text: ' earned a ' }, { strong: plural(p.threshold, 'bit', 'bits') }, { text: ' badge' }];
     // (a moderator's anniversary as one, with their message; a raid the channel called off: its raid's line says so, chat/all-chat.js)
     case 'modiversary': return [{ strong: name }, { text: ' celebrated ' }, { strong: plural(p.months, 'month', 'months') }, { text: ' as a moderator' }];
@@ -299,10 +310,11 @@ function twitchSummary(ev, name, p, system, room){
 const twitchFeed = {
   parse: parseTwitch,
   known: { PRIVMSG: 'a message', 'PRIVMSG:reply': 'a reply', 'PRIVMSG:bits': 'a cheer', 'PRIVMSG:reward': 'a reward redeemed', 'PRIVMSG:highlighted-message': 'a highlighted message',
-    'PRIVMSG:gigantified-emote-message': 'a giant emote (its line shows it big)',
+    'PRIVMSG:gigantified-emote-message': 'a giant emote (its line shows it big)', 'PRIVMSG:animated-message': 'a message with an effect (a power-up: its line shimmers)',
     'USERNOTICE:sub': 'a sub', 'USERNOTICE:resub': 'a resub', 'USERNOTICE:subgift': 'a gifted sub', 'USERNOTICE:submysterygift': 'gifted subs', 'USERNOTICE:raid': 'a raid',
     'USERNOTICE:announcement': 'an announcement', 'USERNOTICE:viewermilestone': 'a watch streak', 'USERNOTICE:giftpaidupgrade': 'a gifted sub kept going',
-    'USERNOTICE:primepaidupgrade': 'a Prime sub kept going', 'USERNOTICE:bitsbadgetier': 'a bits badge', 'USERNOTICE:communitypayforward': 'a gift sub paid forward', 'USERNOTICE:sharedchatnotice': 'another channel’s sub, gift or raid in a shared chat (as Twitch words it)',
+    'USERNOTICE:primepaidupgrade': 'a Prime sub kept going', 'USERNOTICE:bitsbadgetier': 'a bits badge', 'USERNOTICE:communitypayforward': 'a gift sub paid forward', 'USERNOTICE:standardpayforward': 'a gift sub paid forward to someone',
+    'USERNOTICE:gifteddropssummary': 'drops gifted to the chat', 'USERNOTICE:emotelevelingchestshare': 'an emote chest shared', 'USERNOTICE:sharedchatnotice': 'another channel’s sub, gift or raid in a shared chat (as Twitch words it)',
     'USERNOTICE:modiversary': 'a moderator’s anniversary as one', 'USERNOTICE:unraid': 'a raid called off (its line says so)', CLEARMSG: 'a message deleted', 'CLEARCHAT:timeout': 'a timeout',
     'CLEARCHAT:ban': 'a ban', 'CLEARCHAT:all': 'the chat cleared', 'hermes:pin-message': 'a pin', 'hermes:unpin-message': 'a pin taken down', ROOMSTATE: 'the chat’s modes (above the box)', 'hermes:updated_room': 'the chat’s modes (above the box)', 'hermes:moderation_action': 'who a moderator was (to moderators)',
     'hermes:reward-redeemed': 'a reward redeemed (without text)', 'hermes:create': 'a shoutout',

@@ -91,6 +91,11 @@
 .al-tag-del{background:rgba(255,95,95,.14);color:#ffb1b1;border:1px solid rgba(255,95,95,.4)}
 .al-tag-del.ai{background:linear-gradient(90deg,rgba(255,95,95,.18),rgba(255,160,90,.18));color:#ffc9a8;border-color:rgba(255,140,100,.45)}
 .al-tag-hl{background:rgba(145,70,255,.25);color:#e0ccff}
+/* a message with an effect (Twitch's power-up): a slow sheen across its line, still for reduced motion */
+.al-anim{background:linear-gradient(100deg,rgba(145,70,255,.16) 0%,rgba(80,200,255,.16) 30%,rgba(255,117,230,.16) 60%,rgba(145,70,255,.16) 100%) 0 0/300% 100%;box-shadow:inset 3px 0 0 #9fb8ff;animation:al-anim 9s linear infinite}
+@keyframes al-anim{to{background-position:300% 0}}
+@media (prefers-reduced-motion:reduce){.al-anim{animation:none}}
+.al-tag-anim{background:linear-gradient(90deg,rgba(145,70,255,.3),rgba(80,200,255,.3));color:#e4ecff}
 /* a watch streak (Twitch): highlighted, warm, as its chat marks it */
 .al-streak{background:linear-gradient(90deg,rgba(255,138,31,.10),transparent 75%);box-shadow:inset 3px 0 0 #ff9f45}
 .al-tag-streak{background:rgba(255,138,31,.14);color:#ffc690}
