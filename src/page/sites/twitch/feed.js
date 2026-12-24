@@ -292,8 +292,8 @@ function twitchSummary(ev, name, p, system, room){
     }
     // (drops gifted to the chat, all at once: how many got one)
     case 'gifteddropssummary': return [{ strong: name }, { text: ' gifted drops to ' }, { strong: plural(p['recipient-count'], 'viewer', 'viewers') }];
-    // (an emote they unlocked by levelling up, shared with the chat: its name)
-    case 'emotelevelingchestshare': return p['emote-token-0'] ? [{ strong: name }, { text: ' shared ' }, { strong: p['emote-token-0'] }, { text: ' from an emote chest' }] : [{ strong: name }, { text: ' shared an emote chest' }];
+    // (an emote they unlocked from a chest, shared with the chat: its name)
+    case 'emotelevelingchestshare': return p['emote-token-0'] ? [{ strong: name }, { text: ' unlocked ' }, { strong: p['emote-token-0'] }] : [{ strong: name }, { text: ' unlocked an emote from a chest' }];
     case 'bitsbadgetier': return [{ strong: name }, { text: ' earned a ' }, { strong: plural(p.threshold, 'bit', 'bits') }, { text: ' badge' }];
     // (a moderator's anniversary as one, with their message; a raid the channel called off: its raid's line says so, chat/all-chat.js)
     case 'modiversary': return [{ strong: name }, { text: ' celebrated ' }, { strong: plural(p.months, 'month', 'months') }, { text: ' as a moderator' }];
@@ -314,7 +314,7 @@ const twitchFeed = {
     'USERNOTICE:sub': 'a sub', 'USERNOTICE:resub': 'a resub', 'USERNOTICE:subgift': 'a gifted sub', 'USERNOTICE:submysterygift': 'gifted subs', 'USERNOTICE:raid': 'a raid',
     'USERNOTICE:announcement': 'an announcement', 'USERNOTICE:viewermilestone': 'a watch streak', 'USERNOTICE:giftpaidupgrade': 'a gifted sub kept going',
     'USERNOTICE:primepaidupgrade': 'a Prime sub kept going', 'USERNOTICE:bitsbadgetier': 'a bits badge', 'USERNOTICE:communitypayforward': 'a gift sub paid forward', 'USERNOTICE:standardpayforward': 'a gift sub paid forward to someone',
-    'USERNOTICE:gifteddropssummary': 'drops gifted to the chat', 'USERNOTICE:emotelevelingchestshare': 'an emote chest shared', 'USERNOTICE:sharedchatnotice': 'another channel’s sub, gift or raid in a shared chat (as Twitch words it)',
+    'USERNOTICE:gifteddropssummary': 'drops gifted to the chat', 'USERNOTICE:emotelevelingchestshare': 'an emote unlocked from a chest', 'USERNOTICE:sharedchatnotice': 'another channel’s sub, gift or raid in a shared chat (as Twitch words it)',
     'USERNOTICE:modiversary': 'a moderator’s anniversary as one', 'USERNOTICE:unraid': 'a raid called off (its line says so)', CLEARMSG: 'a message deleted', 'CLEARCHAT:timeout': 'a timeout',
     'CLEARCHAT:ban': 'a ban', 'CLEARCHAT:all': 'the chat cleared', 'hermes:pin-message': 'a pin', 'hermes:unpin-message': 'a pin taken down', ROOMSTATE: 'the chat’s modes (above the box)', 'hermes:updated_room': 'the chat’s modes (above the box)', 'hermes:moderation_action': 'who a moderator was (to moderators)',
     'hermes:reward-redeemed': 'a reward redeemed (without text)', 'hermes:create': 'a shoutout',

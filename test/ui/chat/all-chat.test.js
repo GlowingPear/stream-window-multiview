@@ -2092,7 +2092,7 @@ test('ALL: a gift sub paid forward (from someone, or an anonymous one) and a goa
   assert.deepEqual(await page.$$eval('.al-ev .al-amt', l => l.map(e => e.textContent)), ['Tinroof', '230', '50'], 'who gave it, and the count, picked out');
 });
 
-test('ALL: a message with an effect shimmers, tagged (still for reduced motion); a gift sub paid forward to someone, drops gifted to the chat and an emote chest shared are events', async t => {
+test('ALL: a message with an effect shimmers, tagged (still for reduced motion); a gift sub paid forward to someone, drops gifted to the chat and an emote unlocked from a chest are events', async t => {
   const page = await allApp(t, { allOpen: '["s1"]' });
   await page.waitForSelector('.all-view');
   const ev = (id, kind, prm) => TW({ 'display-name': 'Brightwick', login: 'brightwick', id, 'msg-id': kind, 'system-msg': 'Twitch\\swords', ...prm }, ':tmi.twitch.tv USERNOTICE #quietkoala');
@@ -2102,7 +2102,7 @@ test('ALL: a message with an effect shimmers, tagged (still for reduced motion);
     ev('e2', 'gifteddropssummary', { 'msg-param-recipient-count': '19' }),
     ev('e3', 'emotelevelingchestshare', { 'msg-param-emote-token-0': 'YappingDuckEpic' })] });
   assert.deepEqual(await lines(page), ['al-m al-anim | Tpebble: look at thisAnimated', 'al-ev | TBrightwick paid forward Tinroof’s gift sub to Lowtide',
-    'al-ev | TBrightwick gifted drops to 19 viewers', 'al-ev | TBrightwick shared YappingDuckEpic from an emote chest']);
+    'al-ev | TBrightwick gifted drops to 19 viewers', 'al-ev | TBrightwick unlocked YappingDuckEpic']);
   assert.deepEqual(await page.$$eval('.al-ev .al-amt', l => l.map(e => e.textContent)), ['Tinroof', 'Lowtide', '19 viewers', 'YappingDuckEpic']);
   assert.equal(await page.$eval('.al-anim', e => getComputedStyle(e).animationName), 'al-anim');
   await page.emulateMedia({ reducedMotion: 'reduce' });

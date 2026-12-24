@@ -109,12 +109,12 @@ test('Twitch events in a few words, the amount picked out; an announcement is a 
   assert.equal(words(std({ 'msg-param-prior-gifter-anonymous': 'false', 'msg-param-prior-gifter-user-name': 'tinroof', 'msg-param-recipient-display-name': '' })), '[Brightwick] paid forward [tinroof]’s gift sub to [pebble]', 'without display names: the logins');
   assert.equal(words(std({ 'msg-param-prior-gifter-anonymous': 'true' })), '[Brightwick] paid forward an anonymous gift sub to [Pebble]');
   assert.equal(words(ev('standardpayforward', {})), '[Brightwick] paid forward [someone]’s gift sub', 'without whom to');
-  // drops gifted to the chat; an emote chest shared (its emote's name)
+  // drops gifted to the chat; an emote unlocked from a chest (its name)
   assert.equal(words(ev('gifteddropssummary', { 'msg-param-recipient-count': '19' })), '[Brightwick] gifted drops to [19 viewers]');
   assert.equal(words(ev('gifteddropssummary', { 'msg-param-recipient-count': '1' })), '[Brightwick] gifted drops to [1 viewer]');
   assert.equal(words(ev('gifteddropssummary', {})), "the site's words", 'without its count');
-  assert.equal(words(ev('emotelevelingchestshare', { 'msg-param-emote-token-0': 'YappingDuckEpic', 'msg-param-emote-rarity-0': '4' })), '[Brightwick] shared [YappingDuckEpic] from an emote chest');
-  assert.equal(words(ev('emotelevelingchestshare', {})), '[Brightwick] shared an emote chest');
+  assert.equal(words(ev('emotelevelingchestshare', { 'msg-param-emote-token-0': 'YappingDuckEpic', 'msg-param-emote-rarity-0': '4' })), '[Brightwick] unlocked [YappingDuckEpic]');
+  assert.equal(words(ev('emotelevelingchestshare', {})), '[Brightwick] unlocked an emote from a chest');
   assert.equal(words(ev('charitydonation', {})), "the site's words");
   assert.equal(words(ev('submysterygift', {})), "the site's words", 'without its number');
   // a gift towards the channel's sub goal: where it is now
