@@ -15,7 +15,8 @@ import { openLinkCard } from '../linked/link-card.js';
 import { openProfile } from '../profiles/profiles.js';
 import { accountsOf, canLink, chBadge, laterPair, link, linkedOn, listStreamers, nameOf, notSame, optFor, siteName,
   streamerName, streamerOf, suggestions } from '../../platforms/linked.js';
-import { PLAT_NAME, chLabel, infoNames, isVideo, normCh, platIcon, platOf, rememberNames } from '../../platforms/platforms.js';
+import { PLAT_NAME, chLabel, chOn, defaultSiteId, infoNames, isVideo, normCh, platIcon, platOf, rememberNames,
+  siteOn } from '../../platforms/platforms.js';
 import { element } from '../../shared/element.js';
 import { DESKTOP } from '../../shared/env.js';
 import { flash } from '../../shared/flash.js';
@@ -29,11 +30,13 @@ import { openStreamer, tabChannels } from '../../windows/frames.js';
 const SAVED = 'saved';   // (a saved setting: shared/settings.js)
 const abc = list => [...new Set(list)].sort((x, y) => x.localeCompare(y, undefined, { sensitivity: 'base', numeric: true }));
 let saved = [];
+// the saved channels of the sites that are on (a site switched off keeps its channels saved, out of sight: Settings › Sites)
+const savedOn = () => saved.filter(chOn);
 let liveInfo = {};                                  // channel -> { live, title, viewers, category, name, checked }
 function gotLive(snap){ liveInfo = snap || {}; rememberNames(infoNames(liveInfo)); store.changed('live'); checkAutoOpen(); if (!wins.length) esRefresh(); }
 let notifyAll = true, notifyOff = [];
 function sendWatch(){
-  if (DESKTOP && ROLE === 'main' && window.kmv.watchLive) window.kmv.watchLive({ channels: saved, notifyAll, away: !!alerts && alerts.live.notify === 'unfocused', off: notifyOff.map(c => String(c).toLowerCase()),
+  if (DESKTOP && ROLE === 'main' && window.kmv.watchLive) window.kmv.watchLive({ channels: savedOn(), notifyAll, away: !!alerts && alerts.live.notify === 'unfocused', off: notifyOff.map(c => String(c).toLowerCase()),
     groups: listStreamers().map(s => ({ name: streamerName(s), accounts: s.accounts })) });   // one notification for a linked streamer
 }
 function persistSaved(){
@@ -63,12 +66,12 @@ function refreshStars(){
   });
 }
 const infoFor = ch => liveInfo[normCh(ch)] || liveInfo[ch];
-const liveNow = () => saved.filter(ch => infoFor(ch) && infoFor(ch).live);
+const liveNow = () => savedOn().filter(ch => infoFor(ch) && infoFor(ch).live);
 // The saved channels as the Channels list shows them: a linked streamer once (with every account, saved or not),
 // the others one each. [{ key, ch (the main channel), chs, s (the streamer or null) }], A–Z by name.
 function savedEntries(){
   const seen = new Map();
-  for (const ch of saved){
+  for (const ch of savedOn()){
     const s = streamerOf(ch), key = s ? 's:' + s.id : ch;
     if (!seen.has(key)) seen.set(key, s ? { key, ch: s.main, chs: accountsOf(ch), s } : { key, ch, chs: [ch], s: null });
   }
@@ -79,6 +82,8 @@ const entryLive = e => e.chs.some(c => infoFor(c) && infoFor(c).live);
 const liveCount = () => savedEntries().filter(entryLive).length;
 // Saved list tabs: All / Kick / Twitch / YouTube
 let savedTab = 'all';
+// the tab showing: All, while the chosen tab's site is switched off
+const shownTab = () => (savedTab === 'all' || siteOn(savedTab) ? savedTab : 'all');
 // Other files change these through channelVars: a variable imported from another file can't be assigned to.
 const channelVars = {
   get saved(){ return saved; }, set saved(v){ saved = v; },
@@ -86,7 +91,7 @@ const channelVars = {
   get notifyOff(){ return notifyOff; }, set notifyOff(v){ notifyOff = v; },
   get savedTab(){ return savedTab; }, set savedTab(v){ savedTab = v; },
 };
-const tabPlat = () => savedTab === 'all' ? SmvSites.DEFAULT : savedTab;
+const tabPlat = () => savedTab === 'all' || !siteOn(savedTab) ? defaultSiteId() : savedTab;
 // Channels that open by themselves when they go live
 let autoOpen = [];
 let autoFit = false;                  // Settings > Layouts: in Auto layout, fit them in as the last streams
@@ -136,7 +141,7 @@ function checkAutoOpen(){
   if (ROLE !== 'main') return;
   const opened = [];
   autoOpen.forEach(ch => {
-    if (!saved.includes(ch)) return;
+    if (!saved.includes(ch) || !chOn(ch)) return;
     // a linked streamer: any of their channels going live opens them (together as tabs, or each on its own)
     const s = streamerOf(ch);
     if (s && optFor(ch, 'autoOpen') === 'together'){
@@ -216,33 +221,33 @@ function renderSaved(){
   const entries = savedEntries(), n = entries.filter(entryLive).length;
   if (st){
     const last = lastChecked(), old = staleSince();
-    st.classList.toggle('stale', !!(saved.length && old));
-    st.textContent = !saved.length ? '' : !DESKTOP ? `${entries.length} saved` : !last ? 'Checking who is live…'
+    st.classList.toggle('stale', !!(entries.length && old));
+    st.textContent = !entries.length ? '' : !DESKTOP ? `${entries.length} saved` : !last ? 'Checking who is live…'
       : old ? `Couldn't check since ${clockAt(old)} · ${n ? `${n} ${n > 1 ? 'were' : 'was'} live then` : 'nobody was live then'}`
       : `${n ? n + ' live now' : 'Nobody live right now'} · checked ${Math.max(0, Math.round((Date.now() - last) / 60000)) || '<1'} min ago`;
   }
   const nb = $('#spLive');
   if (nb){ nb.querySelector('svg')?.remove(); nb.insertAdjacentHTML('beforeend', notifyAll ? icon.bell : icon.bellOff); nb.title = notifyAll ? 'Notifying you when they go live (click to turn off)' : 'Notify me when they go live'; }
   const ol = $('#openLive'); if (ol){ ol.disabled = !n; ol.textContent = n ? `Open ${n} live` : 'Nobody live'; }
-  const oa = $('#openAll'); if (oa) oa.textContent = saved.length ? `Open all ${entries.length}` : 'Open all';
+  const oa = $('#openAll'); if (oa) oa.textContent = entries.length ? `Open all ${entries.length}` : 'Open all';
   const so = $('#saveOpen');
   if (so){ const k = new Set(wins.filter(w => w.channel && !saved.includes(w.channel)).map(w => w.channel)).size; so.disabled = !k; so.innerHTML = `Save all open<small>${k ? k + ' not saved' : 'all saved'}</small>`; }
-  if (!saved.length){ list.innerHTML = '<div class="sv-empty">Nothing saved yet. Click ☆ on any window, or type a name above.</div>'; appendFollowSugs(list, savedQuery()); return; }
+  if (!entries.length){ list.innerHTML = '<div class="sv-empty">Nothing saved yet. Click ☆ on any window, or type a name above.</div>'; appendFollowSugs(list, savedQuery()); return; }
   // tabs with counts (a streamer under every site it has an account on), then the list for the chosen tab
   const tabs = $('#savedTabs');
   if (tabs) tabs.querySelectorAll('button').forEach(b => {
     const t = b.dataset.t, list = t === 'all' ? entries : entries.filter(e => e.chs.some(c => platOf(c) === t));
     const nLive = list.filter(e => e.chs.some(c => (t === 'all' || platOf(c) === t) && infoFor(c) && infoFor(c).live)).length;
-    b.classList.toggle('on', t === savedTab);
+    b.classList.toggle('on', t === shownTab());
     b.innerHTML = `${t === 'all' ? 'All' : platIcon(t) + PLAT_NAME[t]} <em>${list.length}</em>${nLive ? `<i title="${nLive} live"></i>` : ''}`;
   });
   const q = savedQuery();
-  const shown = e => (savedTab === 'all' || e.chs.some(c => platOf(c) === savedTab)) && (!q || [nameOf(e.ch), ...e.chs.map(chLabel)].some(x => x.toLowerCase().includes(q)));
+  const tab = shownTab(), shown = e => (tab === 'all' || e.chs.some(c => platOf(c) === tab)) && (!q || [nameOf(e.ch), ...e.chs.map(chLabel)].some(x => x.toLowerCase().includes(q)));
   const liveList = entries.filter(e => shown(e) && entryLive(e)), offList = entries.filter(e => shown(e) && !entryLive(e));
   appendLinkSuggestion(list);
   if (!liveList.length && !offList.length){
     const e = document.createElement('div'); e.className = 'sv-empty';
-    e.textContent = q ? `No saved channel matches “${q}”. Press Enter to open it.` : `No saved ${PLAT_NAME[savedTab]} channels yet. Type a name above.`;
+    e.textContent = q ? `No saved channel matches “${q}”. Press Enter to open it.` : `No saved ${PLAT_NAME[tab]} channels yet. Type a name above.`;
     list.appendChild(e);
   }
   const head = (t, live) => { const h = document.createElement('div'); h.className = 'sv-sec' + (live ? ' live' : ''); h.textContent = t; list.appendChild(h); };
@@ -390,10 +395,12 @@ function init(){
   autoFit = settings.flag('autoFit');
   // The Channels list shows the saved channels, their live status and names, which are open, the Channels box's
   // search and tab, and each one's auto-open and live alert.
-  store.watch(['saved', 'live', 'wins', 'names', 'channelsBox', 'autoOpen', 'liveAlerts', 'streamers'], () => renderSaved());
+  store.watch(['saved', 'live', 'wins', 'names', 'channelsBox', 'autoOpen', 'liveAlerts', 'streamers', 'sites'], () => renderSaved());
+  // a site switched on or off: its channels checked, or no longer (Settings › Sites)
+  store.watch('sites', () => sendWatch());
 }
 
 export { autoFit, autoOpen, channelRow, channelVars, fitOn, fmtViewers, gotLive, infoFor, init, isSaved, linkPair,
   liveInfo, liveNote, liveNow, loadSavedProfiles, notifyAll, notifyOff, persistSaved, renderSaved, saved, savedTab,
-  sendWatch, setAutoFit, setNotify, svHue, svInitials, svProf, tabPlat, toggleAutoOpen, toggleSaved,
+  sendWatch, setAutoFit, setNotify, shownTab, svHue, svInitials, svProf, tabPlat, toggleAutoOpen, toggleSaved,
   updateSavedBadge };

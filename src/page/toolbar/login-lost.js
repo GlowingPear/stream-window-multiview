@@ -1,6 +1,6 @@
 import { ROLE, wins } from '../core.js';
 import { dropNotes } from '../panels/bell/bell.js';
-import { PLAT_NAME, platOf } from '../platforms/platforms.js';
+import { PLAT_NAME, platOf, siteIds } from '../platforms/platforms.js';
 import { commands } from '../shared/commands.js';
 import { element } from '../shared/element.js';
 import { DESKTOP } from '../shared/env.js';
@@ -69,7 +69,7 @@ function markBack(p, { relogged = false } = {}){
 async function checkLogins(p, { force = false } = {}){
   if (!DESKTOP || !window.kmv.accountsCheck) return {};
   const due = s => loggedInHere(s) && (force || Date.now() - (askedAt.get(s) || 0) >= ASK_EVERY);
-  const ids = (p ? [p] : Object.keys(PLATFORMS)).filter(due);
+  const ids = (p ? [p] : siteIds()).filter(due);
   if (!ids.length) return {};
   if (asking) await asking.catch(() => {});
   ids.forEach(s => askedAt.set(s, Date.now()));

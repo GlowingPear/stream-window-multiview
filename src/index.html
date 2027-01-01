@@ -189,6 +189,7 @@
     <span class="sp-addl"><span id="spAddWhat">Add “<b id="spAddName"></b>”</span><span id="spFrom"> from</span></span>
     <div class="sp-plat" id="spPlat" role="radiogroup" aria-label="Site"><template data-each-site><button data-p="{id}" role="radio">{name}</button></template></div>
     <button class="btn primary" id="spOpen" title="Open it (Enter)">Open</button><button class="btn" id="spOpenSave" title="Open it and save it to your channels">☆ Open &amp; save</button>
+    <button class="btn primary" id="spTurnOn" hidden></button>
   </div>
   <div class="sp-err" id="spErr" role="alert" hidden></div>
   <div class="sv-tabs" id="savedTabs"><button data-t="all">All</button><template data-each-site><button data-t="{id}">{name}</button></template></div>
@@ -284,6 +285,7 @@
       <button data-s="layouts" class="main-only">Layouts</button>
       <button data-s="themes">Themes</button>
       <div class="st-rail-sec">Sites</div>
+      <button data-s="sites">Sites</button>
       <button data-s="accounts" class="desk-only">Accounts</button>
       <button data-s="linked">Linked channels</button>
       <button data-s="apps" class="desk-only">Connected apps</button>
@@ -424,6 +426,10 @@
         <label class="st-row"><span class="st-t">Only people who stream<small>A run leaves out chatters with no streams found on {sites or shoutouts}, and can list them to add back. Off: everyone who chatted.</small></span><input type="checkbox" class="st-sw" id="shoutStreamersSet"></label>
         <label class="st-row"><span class="st-t">Show who first<small>Before a run starts, list who it will shout out so you can untick anyone. Off: it starts straight away with everyone it would tick. Either way, ⇧-click (or ⇧Enter in the search box) does the other.</small></span><input type="checkbox" class="st-sw" id="shoutListSet"></label>
         </div>
+      </section>
+      <section class="st-pane" data-s="sites" hidden>
+        <h4>Sites</h4><p class="st-sub">The sites the app shows. A site that's off is gone from the app: its channels, chats, logins and settings. Its saved channels stay saved for when you turn it back on.</p>
+        <div class="sites-list" id="sitesList"></div>
       </section>
       <section class="st-pane" data-s="accounts" hidden>
         <h4>Accounts</h4><p class="st-sub">Each platform's chats use its login.</p>

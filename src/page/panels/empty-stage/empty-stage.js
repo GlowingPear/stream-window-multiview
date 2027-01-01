@@ -5,7 +5,7 @@ import { fmtViewers, infoFor, liveNow, saved, svHue, svInitials, svProf } from '
 import { openSettings } from '../settings/settings.js';
 import { restore, save } from '../../persistence.js';
 import { accountsOf, groupKey, nameOf, sameStreamer, streamerOf } from '../../platforms/linked.js';
-import { PLAT_NAME, isVideo, parseInput, platIcon, platOf, siteIds, siteNames, sites } from '../../platforms/platforms.js';
+import { PLAT_NAME, defaultSiteId, isVideo, parseInput, platIcon, platOf, siteIds, siteNames, siteOn, sites } from '../../platforms/platforms.js';
 import { commands } from '../../shared/commands.js';
 import { esc } from '../../shared/element.js';
 import { DESKTOP } from '../../shared/env.js';
@@ -29,7 +29,7 @@ const ES_SEARCH = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" c
 // (each site's pasteHints, then a chat link of the site a bare name is on)
 const ES_FORMATS = () => `<details class="es-formats"><summary>What can I paste?</summary><ul>
   ${sites().flatMap(p => p.pasteHints).map(h => `<li>${h}</li>`).join('\n  ')}
-  <li>A chat link (<code>${PLATFORMS[SmvSites.DEFAULT].chatUrl('nightowl').replace(/^https:\/\//, '')}</code>) opens just the chat; any other web link opens as a page.</li></ul></details>`;
+  <li>A chat link (<code>${PLATFORMS[defaultSiteId()].chatUrl('nightowl').replace(/^https:\/\//, '')}</code>) opens just the chat; any other web link opens as a page.</li></ul></details>`;
 const ES_BOX = () => `<div class="es-box">${ES_SEARCH}<input class="es-in" placeholder="Paste a link or type a channel name" aria-label="Channel name or link" autocomplete="off" spellcheck="false">
   <span class="es-badge" hidden></span>
   <div class="es-plat" hidden role="radiogroup" aria-label="Site">${sites().map(p => `<button data-p="${p.id}" role="radio">${p.name}</button>`).join('')}</div>
@@ -39,7 +39,7 @@ const ES_BOX = () => `<div class="es-box">${ES_SEARCH}<input class="es-in" place
 function esRead(text){
   const t = String(text || '').trim(); if (!t) return null;
   const bare = /^[A-Za-z0-9_-]+$/.test(t);
-  const p = parseInput(t, esPlat); if (!p) return null;
+  const p = parseInput(t, siteOn(esPlat) ? esPlat : defaultSiteId()); if (!p) return null;
   if (p.only === 'web'){   // only something that looks like a web address: no spaces, a dot in its name
     let host = ''; try { host = new URL(p.url).hostname; } catch {}
     return /\s/.test(t) || !/^[\w-]+(\.[\w-]+)+$/.test(host) ? null : { p, label: 'Web page', bare };
@@ -56,7 +56,7 @@ function esWireBox(root){
     plat.hidden = !(r && r.bare);
     badge.hidden = !r || r.bare;
     if (r && !r.bare) badge.textContent = r.label;
-    plat.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.p === (esPlat || SmvSites.DEFAULT)); b.setAttribute('aria-checked', String(b.dataset.p === (esPlat || SmvSites.DEFAULT))); });
+    plat.querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.p === (siteOn(esPlat) ? esPlat : defaultSiteId())); b.setAttribute('aria-checked', String(b.dataset.p === (siteOn(esPlat) ? esPlat : defaultSiteId()))); });
   };
   const go = () => {
     const r = esRead(inp.value);
@@ -255,6 +255,8 @@ function init(){
   // Called whenever the windows change (updateEmpty): keep the session, switch screens, show the window tips once.
   store.watch('wins', () => esWinsChanged());
   store.watch('streamers', () => { if (!wins.length) esRefresh(); });   // a linked streamer's live card
+  // a site switched on or off (Settings › Sites): built again with the sites that are on
+  store.watch('sites', () => { if (!esBuilt) return; esBuilt = false; esRefresh(); });
   $('#tipCard .tip-ok').onclick = () => { clearTimeout(tipT); $('#tipCard').hidden = true; };
   $('#introReset').onclick = () => { intro = {}; saveIntro(); esRefresh(); flash('The welcome screen shows again when no windows are open'); };
   // the search box's (Ctrl/⌘+K): the welcome screen's and launchpad's buttons

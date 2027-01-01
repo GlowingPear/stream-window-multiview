@@ -18,9 +18,25 @@ import { mountView } from '../windows/views.js';
    site's own details for the page (addresses, links, what it can do, its parts) are in its folder (sites/<id>/site.js),
    and sites/sites.js lists them (PLATFORMS): platform(ch) is a channel's. A new site: README.md, "Adding a site". */
 let DEFAULT_SITE;              // a bare name is a channel of the site with no prefix (Kick), unless a Channels tab says otherwise
-// the sites' ids, in the shared list's order
-const siteIds = () => Object.keys(PLATFORMS);
-const sites = () => Object.values(PLATFORMS);
+/* Settings › Sites: every site can be switched off, and some start that way (their `off` in the shared list). A site
+   that's off is left out wherever the page lists or names sites (sites(), siteIds(), sitesWith(), its rows in the
+   markup, {sites}), its channels aren't listed or checked, and links to it aren't opened: as if it weren't there. Its
+   saved channels stay saved for when it's back on. At least one site stays on. sitesOn: { [site]: true | false }, only
+   the sites you've switched (the others are as they start). */
+const SITES_ON = 'sitesOn';   // (a saved setting: shared/settings.js)
+let sitesOn = null;           // (read on first use)
+const choices = () => sitesOn || (sitesOn = (o => (o && typeof o === 'object' && !Array.isArray(o) ? o : {}))(settings.json(SITES_ON, {})));
+const startsOn = id => !!SmvSites.byId[id] && !SmvSites.byId[id].off;
+const siteOn = id => !!PLATFORMS[id] && (typeof choices()[id] === 'boolean' ? choices()[id] : startsOn(id));
+// whether a channel's site is on
+const chOn = ch => siteOn(platOf(ch));
+// every site, on or off (Settings › Sites lists them all), in the shared list's order
+const allSites = () => Object.values(PLATFORMS);
+// the sites that are on, and their ids, in the shared list's order
+const sites = () => allSites().filter(p => siteOn(p.id));
+const siteIds = () => sites().map(p => p.id);
+// The site a bare name goes to: the one without a prefix (Kick) while it's on, else the first that is
+const defaultSiteId = () => (siteOn(SmvSites.DEFAULT) ? SmvSites.DEFAULT : siteIds()[0] || SmvSites.DEFAULT);
 // A slot's value on a site, by its path in sites/adapter.js ('spamAlerts', 'login.firefox', 'chat.hypeTrains')
 const slotOf = (site, path) => String(path).split('.').reduce((o, k) => (o == null ? o : o[k]), site);
 // Whether a site has something: a slot's path, or a list slot's path and a kind in it ('support.finds:bits')
@@ -50,7 +66,7 @@ const siteNames = (and = 'or', path) => { const n = sitesWith(path).map(p => p.n
 // (data-each-site="<slot>": each site with it), copied for each with {id}, {name}, {letter} and {me} (what your name
 // there looks like: "username", "@handle") filled in, and data-site="{id}" for its {name}s; an element with data-first
 // in it only stays in the first site's copy.
-const SITE_TOKEN = /\{(sites|site|name|pear)(?: ([^{}]*))?\}/g;
+const SITE_TOKEN = /\{(sites|site|name|pear)(?: ([^{}]*))?\}/g, HAS_TOKEN = /\{(sites|site|name|pear)(?: [^{}]*)?\}/;
 function siteToken(el, kind, arg = ''){
   const [join, path] = /^(and|or)\b/.test(arg) ? [arg.split(' ')[0], arg.split(' ')[1]] : ['and', arg || undefined];
   if (kind === 'sites') return siteNames(join, path);
@@ -59,24 +75,75 @@ function siteToken(el, kind, arg = ''){
   const at = el && el.closest('[data-site]');
   return at ? PLAT_NAME[at.dataset.site] || '' : '';
 }
+// A row is copied for every site, on or off, and the rows of a site that's off are hidden (applySitesOn), so switching
+// one on or off needs nothing drawn again; each {…} keeps its text with the tokens, to be filled in again then.
+const siteFills = [];        // [{ el, attr (null: a text node, el), text (with its tokens) }]
+const firstOnly = [];        // [{ rows: [{ id, els }], el, at: [index path in a row] }]: data-first's element, kept in the first row that's on
+const fillToken = (el, v) => v.replace(SITE_TOKEN, (_, kind, arg) => siteToken(el, kind, arg));
 function fillSiteNames(root = document){
   root.querySelectorAll('template[data-each-site]').forEach(t => {
-    const html = t.innerHTML;
-    sitesWith(t.dataset.eachSite).forEach((p, i) => {
+    const html = t.innerHTML, rows = [];
+    let first = null;
+    allSites().filter(p => !t.dataset.eachSite || siteHas(p, t.dataset.eachSite)).forEach((p, i) => {
       const me = p.me ? (p.me.at ? '@' : '') + p.me.word : '';
       const row = document.createElement('template');
       row.innerHTML = html.replace(/\{(id|name|letter|me)\}/g, (_, k) => esc(k === 'id' ? p.id : k === 'name' ? p.name : k === 'letter' ? p.letter : me));
-      row.content.querySelectorAll('[data-first]').forEach(e => { if (i) e.remove(); else e.removeAttribute('data-first'); });
+      row.content.querySelectorAll('[data-first]').forEach(e => { if (i) e.remove(); else { e.removeAttribute('data-first'); first = e; } });
       [...row.content.children].forEach(e => { if (!e.dataset.site) e.dataset.site = p.id; });
+      rows.push({ id: p.id, els: [...row.content.children] });
       t.before(row.content);
     });
+    if (first){
+      // where it sits in its row: its top element, and the path of child indexes from there, to move it to another row
+      const top = rows[0].els.find(e => e.contains(first));
+      const at = []; for (let n = first; n !== top; n = n.parentNode) at.unshift([...n.parentNode.childNodes].indexOf(n));
+      if (at.length) firstOnly.push({ rows, el: first, top: rows[0].els.indexOf(top), at });
+    }
     t.remove();
   });
-  const fill = (el, v) => v.replace(SITE_TOKEN, (_, kind, arg) => siteToken(el, kind, arg));
   const walk = document.createTreeWalker(root.body || root, NodeFilter.SHOW_TEXT);
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) if (n.nodeValue.includes('{')) n.nodeValue = fill(n.parentElement, n.nodeValue);
-  (root.body || root).querySelectorAll('*').forEach(el => { for (const a of el.attributes) if (a.value.includes('{')) a.value = fill(el, a.value); });
-  if (root.title && root.title.includes('{')) root.title = fill(null, root.title);
+  for (let n = walk.nextNode(); n; n = walk.nextNode()) if (HAS_TOKEN.test(n.nodeValue)) siteFills.push({ el: n, attr: null, text: n.nodeValue });
+  (root.body || root).querySelectorAll('*').forEach(el => { for (const a of el.attributes) if (HAS_TOKEN.test(a.value)) siteFills.push({ el, attr: a.name, text: a.value }); });
+  if (root.title && HAS_TOKEN.test(root.title)) siteFills.push({ el: root, attr: 'title', text: root.title });
+  refillSiteNames();
+}
+// The {…} in the markup filled in with the sites that are on now
+function refillSiteNames(){
+  for (const f of siteFills){
+    if (!f.attr) f.el.nodeValue = fillToken(f.el.parentElement, f.text);
+    else if (f.el.nodeType === 9) f.el.title = fillToken(null, f.text);
+    else f.el.setAttribute(f.attr, fillToken(f.el, f.text));
+  }
+}
+// What belongs to a site that's off (anything in the markup with its data-site, and the rows copied for it) hidden,
+// and a data-first element moved to the first row that's on
+function hideSitesOff(root = document){
+  root.querySelectorAll('[data-site]').forEach(el => el.classList.toggle('site-off', !siteOn(el.dataset.site)));
+  for (const f of firstOnly){
+    const row = f.rows.find(r => siteOn(r.id)) || f.rows[0];
+    let parent = row.els[f.top];
+    if (!parent || parent.contains(f.el)) continue;
+    for (const i of f.at.slice(0, -1)) parent = parent.childNodes[i] || parent;
+    parent.insertBefore(f.el, parent.childNodes[f.at[f.at.length - 1]] || null);
+  }
+}
+// After a site is switched on or off (here, or in the other window, or on another computer)
+function applySitesOn(){
+  DEFAULT_SITE = PLATFORMS[defaultSiteId()];
+  refillSiteNames();
+  hideSitesOff();
+  store.changed('sites');
+}
+// Switch a site on or off -> whether it changed (the last site that's on stays on)
+function setSiteOn(id, on){
+  if (!PLATFORMS[id] || siteOn(id) === !!on) return false;
+  if (!on && siteIds().length < 2) return false;
+  const next = { ...choices() };
+  if (!!on === startsOn(id)) delete next[id]; else next[id] = !!on;
+  sitesOn = next;
+  settings.set(SITES_ON, Object.keys(next).length ? next : null);
+  applySitesOn();
+  return true;
 }
 let PLAT_NAME;
 // A site's letter, from the list of sites ("K", "R"): on its badge and its tabs
@@ -137,7 +204,7 @@ function parseInput(raw, plat){
   for (const p of Object.values(PLATFORMS)){ const r = p.fromText(raw); if (r !== undefined) return r; }
   if (/^[A-Za-z0-9_-]+$/.test(raw)){
     const n = raw.toLowerCase();
-    return { channel: (PLATFORMS[plat] || DEFAULT_SITE).idFor(n), only: null };
+    return { channel: (siteOn(plat) ? PLATFORMS[plat] : DEFAULT_SITE).idFor(n), only: null };
   }
   let u;
   try { u = new URL(/^[a-z]+:\/\//i.test(raw) ? raw : 'https://' + raw); } catch { return null; }
@@ -241,10 +308,13 @@ function setWatchSignedIn(p, on){
 
 // What this part does as the page starts (app.js runs each part's init(), in the order it lists).
 function init(){
-  DEFAULT_SITE = PLATFORMS[SmvSites.DEFAULT];
+  DEFAULT_SITE = PLATFORMS[defaultSiteId()];
   PLAT_NAME = Object.fromEntries(Object.values(PLATFORMS).map(p => [p.id, p.name]));
   fillSiteNames();
-  for (const p of siteIds()) watchSignedIn[p] = true;
+  hideSitesOff();
+  // switched in the other window, or on another computer (Settings › Sync)
+  settings.onChange(SITES_ON, () => { sitesOn = null; applySitesOn(); });
+  for (const p of allSites()) watchSignedIn[p.id] = true;
   Object.assign(chNames, settings.json('ytNames', {}), settings.json(NAMES, {}));
   settings.onChange(NAMES, (_, v) => {          // learned in the other window
     let got = {}; try { got = JSON.parse(v || '{}') || {}; } catch {}
@@ -271,8 +341,8 @@ function init(){
   });
 }
 
-export { chatSrc, checkMod, chLabel, chLabelP, chNames, deniedWord, extCount, externalFor, heldByOf, heldWho,
-  infoNames, init, isModOf, isVideo, modIs, modOk, modUrl, normCh, openModView, parseInput, PLAT_NAME, platform,
-  platformVars, platIcon, platOf, popUp, readLogins, rememberName, rememberNames, setWatchSignedIn, shoutSiteNames,
-  shoutSites, siteBadge, siteIds, siteLetter, siteNames, sites, siteWith, srcFor, streamSignedIn, streamSrc,
-  syncStreams, trimPlayerPage, viewPartition, watchSignedIn, ytVidOf };
+export { allSites, chatSrc, checkMod, chLabel, chLabelP, chNames, chOn, defaultSiteId, deniedWord, extCount,
+  externalFor, heldByOf, heldWho, infoNames, init, isModOf, isVideo, modIs, modOk, modUrl, normCh, openModView,
+  parseInput, PLAT_NAME, platform, platformVars, platIcon, platOf, popUp, readLogins, rememberName, rememberNames,
+  setSiteOn, setWatchSignedIn, shoutSiteNames, shoutSites, siteBadge, siteIds, siteLetter, siteNames, siteOn, sites,
+  siteWith, srcFor, streamSignedIn, streamSrc, syncStreams, trimPlayerPage, viewPartition, watchSignedIn, ytVidOf };

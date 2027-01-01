@@ -1,7 +1,7 @@
 import { $, input } from '../../core.js';
 import { addParsed } from '../../layout/placement.js';
 import { loadSavedProfiles, persistSaved, saved, tabPlat } from './channels.js';
-import { PLAT_NAME, chLabel, isVideo, parseInput, platOf } from '../../platforms/platforms.js';
+import { PLAT_NAME, chLabel, isVideo, parseInput, platOf, setSiteOn, siteOn } from '../../platforms/platforms.js';
 import { flash } from '../../shared/flash.js';
 import { store } from '../../shared/store.js';
 
@@ -9,7 +9,8 @@ import { store } from '../../shared/store.js';
    also offers "Add <name> from Kick / Twitch / YouTube" with Open (Enter) and Open & save. A bare name goes to
    the site picked there (the tab's site at first, Kick on All); a link or @handle picks its own. Before opening,
    the site is asked whether the channel exists: only a definite "no" stops it (a site that can't be reached
-   doesn't block anything), and then that site is outlined in red. */
+   doesn't block anything), and then that site is outlined in red. A link to a site that's switched off (Settings ›
+   Sites) doesn't open: the row offers to turn it on. */
 let addPlat = null;      // the site picked for a bare name (null: the tab's)
 // Other files change these through openBoxVars: a variable imported from another file can't be assigned to.
 const openBoxVars = {
@@ -28,6 +29,15 @@ function renderAddRow(){
   row.hidden = !t;
   if (!t) return;
   $('#spAddName').textContent = t.name;
+  // a site that's switched off: "Add “name” from Velora, which is off", and its Turn on in place of Open
+  const off = !!t.plat && !siteOn(t.plat), turn = $('#spTurnOn');
+  turn.hidden = !off; $('#spOpen').hidden = off;
+  if (off){
+    $('#spAddWhat').hidden = false; $('#spFrom').hidden = false; $('#spPlat').hidden = true; $('#spOpenSave').hidden = true;
+    $('#spFrom').textContent = ` from ${PLAT_NAME[t.plat]}, which is off`;
+    turn.textContent = `Turn on ${PLAT_NAME[t.plat]}`; turn.title = `Turn ${PLAT_NAME[t.plat]} on (Settings › Sites)`;
+    return;
+  }
   $('#spFrom').hidden = $('#spPlat').hidden = !t.plat;
   // a name to pick a site for: "On" and every site (the name is in the box already, so the row stays one line); a link
   // or @handle: "Add “its name” from" its own site
@@ -47,6 +57,7 @@ async function openFromBox(saveToo){
   if (addBusy) return;
   const t = addTarget();
   if (!t){ if (input.value.trim()) flash('Couldn’t read that link or channel name'); return; }
+  if (t.plat && !siteOn(t.plat)){ flash(`${PLAT_NAME[t.plat]} is switched off: turn it on to open its channels`); return; }
   let ch = t.p.channel;
   if (ch && window.kmv && window.kmv.channelExists && !isVideo(ch)){
     const btn = saveToo ? $('#spOpenSave') : $('#spOpen');
@@ -71,7 +82,8 @@ async function openFromBox(saveToo){
 
 // What this part does as the page starts (app.js runs each part's init(), in the order it lists).
 function init(){
-  store.watch('channelsBox', () => renderAddRow());
+  store.watch(['channelsBox', 'sites'], () => renderAddRow());
+  $('#spTurnOn').onclick = () => { const t = addTarget(); if (t && t.plat) setSiteOn(t.plat, true); };
 }
 
 export { addPlat, init, openBoxVars, openFromBox };

@@ -1,7 +1,7 @@
 import { ALERT_KINDS, SOUND_KEY } from '../../alerts/alerts.js';
 import { $, ROLE } from '../../core.js';
 import { openSettings, settingsDlg } from './settings.js';
-import { chLabel, platIcon, platOf, sites } from '../../platforms/platforms.js';
+import { allSites, chLabel, platIcon, platOf } from '../../platforms/platforms.js';
 import { ask } from '../../shared/ask.js';
 import { commands } from '../../shared/commands.js';
 import { element } from '../../shared/element.js';
@@ -41,7 +41,7 @@ function syDescribe(s){
 // Each synced setting as History names it (a test checks every synced key has one)
 const SY_LABEL = { theme: 'Theme', themes: 'Your themes', keys: 'Keyboard shortcuts', arrowSound: 'Sound follows the arrow keys',
   barNameStream: "Streams' title bars", barNameChat: "Chats' title bars", barButtons: 'Title bar buttons', closeEnded: 'Close windows when a stream ends', toolbar: 'Toolbar',
-  paletteOn: 'Search box', paletteRecent: 'Search box history', notifyAll: 'Live alerts for every channel', chanOpts: 'Channel settings',
+  paletteOn: 'Search box', paletteRecent: 'Search box history', sitesOn: 'Sites', notifyAll: 'Live alerts for every channel', chanOpts: 'Channel settings',
   linkedOn: 'Linked channels', streamers: 'Linked streamers', linkedNot: 'Not the same streamer', linkedOpts: 'Linked channels options',
   allBots: "ALL: chat bots", allEvents: 'ALL: events', allSend: 'ALL: sending', allTimeout: 'ALL: timeouts', allHype: 'ALL: hype train', allHidden: 'ALL: hidden sites',
   mentOn: 'Mentions', mentMuted: 'Muted mentions', mentWords: 'Mention words',
@@ -54,7 +54,7 @@ const SY_LABEL = { theme: 'Theme', themes: 'Your themes', keys: 'Keyboard shortc
   startMuted: 'Start muted', autoPause: 'Auto-pause', snap: 'Snap windows',
   quality: 'Stream quality', qualityFit: 'Fits the window\'s range', qualityHidden: 'Hidden streams\' quality' };
 // A site's own setting, as its site says it: your name there ("Kick username"), or one of its settingWords ("YouTube: skip ads")
-const sySiteKey = k => { const me = sites().find(p => p.me.setting === k), own = sites().find(p => p.settingWords[k]);
+const sySiteKey = k => { const me = allSites().find(p => p.me.setting === k), own = allSites().find(p => p.settingWords[k]);   // (a site that's switched off too)
   return me ? { name: `${me.name} ${me.me.word}`, words: `your ${me.name} ${me.me.word}` } : own ? { name: `${own.name}: ${own.settingWords[k]}` } : null; };
 const syKeyWords = k => SY_KEY_WORDS[k] || (sySiteKey(k) || {}).words;
 const syLabel = k => SY_LABEL[k] || (sySiteKey(k) || {}).name || (/^alertSound\./.test(k) ? syCap(k.slice(11)) + ' sound' : '');
