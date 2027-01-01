@@ -309,6 +309,7 @@ Everything about one site is in a folder of its own on each side, so a new site 
 - YouTube sign-in only works through Firefox: Google blocks signing in inside apps, and Chrome and Edge lock their logins so they can't be copied. Sign in to YouTube in Firefox, then use **Copy my login from Firefox** in the app. Watching YouTube doesn't need a login.
 - YouTube chats aren't watched for @mentions.
 - Rumble: a Rumble video link plays only while it's live, and ALL can't pin a Rumble message.
+- Velora, Antislave and Beam start switched off (Settings › Sites). Velora's chat needs a Velora login to show; Antislave's own streams play only for its members, signed in (streams it relays from Kick or Twitch play signed out); none of the three has a quality setting the app can reach.
 - Chrome extensions: each chat site and each stream keeps its own extension settings. Extensions that need Chrome features the app doesn't have (blocking rules, capturing a page's sound, offscreen documents) only partly work.
 - The app depends on how Kick, Twitch, YouTube, Rumble, Velora, Antislave and Beam's websites work today, so a change on their side can break a feature until the app is updated.
 

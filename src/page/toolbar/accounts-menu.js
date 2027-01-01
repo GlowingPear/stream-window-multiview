@@ -10,8 +10,8 @@ import { unfollowKick } from '../panels/profiles/profiles.js';
 import { openSettings } from '../panels/settings/settings.js';
 import { suggestions } from '../platforms/linked.js';
 import { applyLink, kickAuto, linkIcon } from '../platforms/pear-drops.js';
-import { PLAT_NAME, checkMod, modOk, platOf, readLogins, rememberNames, setWatchSignedIn, siteIds, siteNames,
-  siteWith, sites, streamSignedIn, watchSignedIn } from '../platforms/platforms.js';
+import { PLAT_NAME, allSites, checkMod, modOk, platOf, readLogins, rememberNames, setWatchSignedIn, siteIds,
+  siteNames, siteOn, siteWith, sites, streamSignedIn, watchSignedIn } from '../platforms/platforms.js';
 import { PEAR_SITE } from '../platforms/players-link.js';
 import { ask } from '../shared/ask.js';
 import { commands } from '../shared/commands.js';
@@ -62,7 +62,7 @@ function init(){
         row.classList.toggle('on', !!v && !lost);
         row.classList.toggle('lost', lost);
       });
-      if (window.kmv.accountsState) window.kmv.accountsState({ ...acct });    // the menu bar's Account menu follows
+      if (window.kmv.accountsState) window.kmv.accountsState({ ...acct, off: allSites().filter(p => !siteOn(p.id)).map(p => p.id) });    // the menu bar's Account menu follows (without the sites that are off)
       applyLink();                                                            // a linked Pear Drops on another Kick account isn't in the way
       if (!wins.length) esRefresh();                                         // the welcome screen's logins
     };
@@ -77,7 +77,7 @@ function init(){
       return acct;
     };
     showAccounts();
-    store.watch('logins', showAccounts);   // a site signed the app out, or its login works again (toolbar/login-lost.js)
+    store.watch(['logins', 'sites'], showAccounts);   // a site signed the app out, or its login works again (toolbar/login-lost.js); a site switched on or off
     lb.onclick = () => {
       am.hidden = !am.hidden;
       if (!am.hidden){ placeMenu(am, lb); refreshAccount().then(() => checkLogins()); }   // (does each site still take its login? at most every 10 minutes)

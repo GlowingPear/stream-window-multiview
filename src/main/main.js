@@ -2028,12 +2028,15 @@ appIpc.handle('app:version', () => app.getVersion());
 // Who is logged in where, as the page last told us (it checks on start and after every log in or out).
 // (a site that's named: its account's name, '' signed out, true signed in when its login didn't say whose; the others:
 // whether you're signed in)
+// Sites that are off (Settings › Sites) have no item: until the page says, the ones that start off.
 let menuAccounts = Object.fromEntries(sites.list.map(a => [a.id, a.named ? '' : false]));
+let menuOff = sites.list.filter(a => a.site.off).map(a => a.id);
 appIpc.on('accounts:state', (_e, a) => {
   const clean = v => (typeof v === 'string' && /^[A-Za-z0-9_]{1,30}$/.test(v) ? v : '');
   const next = Object.fromEntries(sites.list.map(x => { const v = a && a[x.id]; return [x.id, x.named && typeof v === 'string' ? clean(v) : !!v]; }));
-  if (JSON.stringify(next) === JSON.stringify(menuAccounts)) return;
-  menuAccounts = next; buildMenu();
+  const off = a && Array.isArray(a.off) ? sites.list.filter(x => a.off.includes(x.id)).map(x => x.id) : menuOff;   // (not said: as it was)
+  if (JSON.stringify([next, off]) === JSON.stringify([menuAccounts, menuOff])) return;
+  menuAccounts = next; menuOff = off; buildMenu();
 });
 function showMain() {
   if (!mainWin) return null;
@@ -2073,7 +2076,7 @@ function buildMenu() {
       { role: 'quit' }
     ]}] : [{ label: 'File', submenu: [settingsItem, { type: 'separator' }, { role: 'quit', label: 'Exit' }] }]),
     { label: 'Account', submenu: [
-      ...sites.list.map(accountItem),
+      ...sites.list.filter(a => !menuOff.includes(a.id)).map(accountItem),
       { type: 'separator' },
       { label: 'Account settings…', click: () => showSettings('accounts') }
     ]},
