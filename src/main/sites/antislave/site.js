@@ -206,6 +206,15 @@ function create(ctx) {
     } catch { return null; } finally { if (w && !w.isDestroyed()) w.destroy(); }
   }
   const signedIn = async () => !!((await stored()) || {}).s;
+  // The same, read from its page in the login window (then what's kept is asked again)
+  async function signedInIn(wc) {
+    const s = await withTimeout(wc.executeJavaScript(readJs, true).then(sessionFrom, () => null), ctx.netTimeout, null);
+    if (s) kept = null;
+    return !!s;
+  }
+  // its home page keeps the sign-in form behind its "Log In" button: pressed once it's there
+  const loginStart = `(() => { let n = 0; const t = setInterval(() => { const b = document.querySelector('button.bar-login');
+    if (b) { clearInterval(t); b.click(); } else if (++n > 60) clearInterval(t); }, 250); })()`;
   // Who: your name in its own capitals (your profile, by your user's id), else the one your login was made with;
   // signed in, no name: true; signed out: false
   async function account() {
@@ -265,9 +274,10 @@ function create(ctx) {
 
   return new SiteAdapter({
     id: site.id, site,
-    loginUrl: AS + '/',               // (its sign-in is its home page's "Sign in")
+    loginUrl: AS + '/',               // (its sign-in is its home page's "Log In": loginStart)
+    loginStart,
     named: true,                      // (its login says who you are: account())
-    signedIn, account, loginWorks,
+    signedIn, signedInIn, account, loginWorks,
     liveOne, liveBatch,
     follows: { import: importFollows, tick: followsTick, retry() { followTried = 0; } },
     profile,
