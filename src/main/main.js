@@ -986,8 +986,9 @@ const fetchAny = ch => { const a = siteOf(ch); return a ? a.liveOne(ch) : Promis
    channels you follow. Whatever these can't answer is checked one at a time, as before. */
 const SITE_TIMEOUT = 3 * 60e3;   // reading a long follow list takes a while; under the watcher's 5 min for the whole batch
 async function liveBatch(list) {
-  // Each site on its own clock: one that doesn't answer in time is checked one at a time instead, without holding up the others
-  const safe = (a, chs) => { const none = { results: [], rest: chs }; return a.liveBatch ? withTimeout(a.liveBatch(chs), SITE_TIMEOUT, none).catch(() => none) : Promise.resolve(none); };
+  // Each site on its own clock: one that doesn't answer in time is checked one at a time instead, without holding up the
+  // others. A site with none of the channels isn't asked (some sites' check is one list of everyone live there).
+  const safe = (a, chs) => { const none = { results: [], rest: chs }; return a.liveBatch && chs.length ? withTimeout(a.liveBatch(chs), SITE_TIMEOUT, none).catch(() => none) : Promise.resolve(none); };
   const parts = await Promise.all(sites.list.map(a => safe(a, list.filter(c => SmvSites.siteOf(c) === a.id))));
   return { results: parts.flatMap(p => p.results), rest: parts.flatMap(p => p.rest) };
 }
