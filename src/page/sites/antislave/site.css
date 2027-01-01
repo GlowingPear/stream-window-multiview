@@ -1,25 +1,25 @@
 /* Antislave: how the page shows something as Antislave's, everywhere it does (youtube/site.css says how these files work). */
 
 /* A linked window's site tabs (windows/frames.css): its tab, and the tab showing */
-.ptab.antislave{color:#f0646c}
-.ptab.on.antislave{background:#e5202e;color:#ffffff}
+.ptab.antislave{color:#f0596b}
+.ptab.on.antislave{background:#e8112d;color:#ffffff}
 
 /* The switch control's list (platforms.css): the dot by its channels' names */
-.fs-item.plat-antislave .fs-name .dot{background:#e5202e}
+.fs-item.plat-antislave .fs-name .dot{background:#e8112d}
 
 /* ALL (chat/all-chat.css): the send box and its button, a reward's line, pins, the chat's modes, polls */
-.all-view[data-send=antislave]{--site:#e5202e}
-.all-pinchip.ping-antislave{--pc:#e5202e;background:#e5202e}
-.all-modes-antislave{--sc:#f0646c}
+.all-view[data-send=antislave]{--site:#e8112d}
+.all-pinchip.ping-antislave{--pc:#e8112d;background:#e8112d}
+.all-modes-antislave{--sc:#f0596b}
 
 /* Its badge (alerts/alerts.css's .pi): next to channel names, on ALL's lines, in lists */
-.pi-antislave{background:#e5202e;color:#ffffff}
+.pi-antislave{background:#e8112d;color:#ffffff}
 
 /* Accounts (panels/channels/import-progress.css): the dot of a login that's on */
-.am-row[data-p=antislave].on .pdot{background:#e5202e}
+.am-row[data-p=antislave].on .pdot{background:#e8112d}
 
 /* Profiles (panels/profiles/profiles.css): its site chip */
-.pf-plat.antislave{background:rgba(229,32,46,.18);color:#f0646c}
+.pf-plat.antislave{background:rgba(232,17,45,.18);color:#f0596b}
 
 /* Settings › Developer (panels/developer/developer.css): its pill */
-.dv-antislave{background:#e5202e;color:#ffffff}
+.dv-antislave{background:#e8112d;color:#ffffff}
