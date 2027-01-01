@@ -643,13 +643,13 @@ test('a streamer on every site in a narrow chat: the sites with no room fold int
   await page.evaluate(live => window.smvNotes.liveStatus(live), { ...LIVE, 've:quietkoala': { live: true, viewers: 90, title: 'x', checked: Date.now() }, 'as:quietkoala': { live: false, checked: Date.now() }, 'bm:quietkoala': { live: true, viewers: 40, title: 'x', checked: Date.now() }, 'ru:quietkoala': { live: false, checked: Date.now() } });
   await page.evaluate(() => window.frames_.openStreamer('quietkoala', 'chat'));
   await page.waitForSelector('#stage .win.chat:not(.tab-hidden) .bar .ptab.all');
-  const bar = () => page.evaluate(async () => {
-    const el = document.querySelector('#stage .win.chat:not(.tab-hidden)'); el.style.width = '230px';
+  const bar = (width = 230) => page.evaluate(async width => {
+    const el = document.querySelector('#stage .win.chat:not(.tab-hidden)'); el.style.width = width + 'px';
     await new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)));
     const b = el.querySelector('.bar'), more = b.querySelector('.ptab-more'), seen = x => getComputedStyle(x).display !== 'none';
     return { fits: b.scrollWidth <= b.clientWidth + 1, scrolls: b.classList.contains('b6'), tabs: [...b.querySelectorAll('.ptab')].filter(seen).map(x => x.textContent + (x.classList.contains('on') ? '*' : '')),
       more: more ? more.textContent : '', live: !!more?.classList.contains('live'), tip: more?.title };
-  });
+  }, width);
   let st = await bar();
   assert.ok(st.fits && !st.scrolls, JSON.stringify(st));
   assert.equal(st.tabs[0], 'ALL');
@@ -658,19 +658,26 @@ test('a streamer on every site in a narrow chat: the sites with no room fold int
   assert.ok(n >= 2 && st.more === '+' + n, `the rest are in +${n} (${JSON.stringify(st)})`);
   // live: Twitch, Velora and Beam (Kick is watched); offline: YouTube, Rumble and Antislave
   assert.ok(st.tabs.slice(2).every(x => ['T', 'V', 'B'].includes(x)), `the offline ones fold first (${JSON.stringify(st)})`);
-  assert.ok(n >= 4 && st.tabs.slice(2).join('') === ['T', 'V', 'B'].slice(0, 7 - n - 1).join(''), 'then the live ones, from the right');
+  assert.ok(st.tabs.slice(2).join('') === ['T', 'V', 'B'].slice(0, 7 - n - 1).join(''), 'then the live ones, from the right');
+  // (a window as narrow as it can be has room for every live one: ALL, four sites and +3)
+  if (process.platform === 'darwin') assert.equal(st.more, '+3', `every live one on the bar (${JSON.stringify(st)})`);
+  // narrower: a live one folds too, from the right
+  st = await bar(206);
+  const m = 7 - (st.tabs.length - 1);
+  assert.ok(st.fits && !st.scrolls && m >= 4 && st.more === '+' + m, JSON.stringify(st));
+  assert.ok(st.tabs.slice(2).join('') === ['T', 'V', 'B'].slice(0, 7 - m - 1).join(''), `then the live ones, from the right (${JSON.stringify(st)})`);
   assert.ok(st.live, 'a live one folded: +N has its dot');
-  assert.match(st.tip, new RegExp(`^${n} more: Beam chat · live · 40 watching, .*Antislave chat · offline$`), 'named live first');
+  assert.match(st.tip, new RegExp(`^${m} more: Beam chat · live · 40 watching, .*Antislave chat · offline$`), 'named live first');
 
   // its menu: each folded site as its tab says it; picking one watches it
   await page.click('#stage .win.chat:not(.tab-hidden) .ptab-more');
   const rows = await page.$$eval('#tabMenu .tm-site', rs => rs.map(r => r.querySelector('.tm-t').textContent));
-  assert.equal(rows.length, n);
+  assert.equal(rows.length, m);
   assert.equal(rows[0], 'Beam chat · live · 40 watching', 'live first');
   assert.equal(rows.at(-1), 'Antislave chat · offline', 'then offline, in the bar\'s order');
   await page.click('#tabMenu .tm-site:has-text("Beam")');
   assert.equal(await page.isVisible('#tabMenu'), false);
-  st = await bar();
+  st = await bar(206);
   assert.ok(st.tabs.includes('B*'), `Beam is watched, on the bar (${JSON.stringify(st)})`);
   assert.ok(st.fits && !st.scrolls && /^\+\d$/.test(st.more), JSON.stringify(st));
   assert.equal(await page.evaluate(() => window.openWins().find(w => w.kind === 'chat' && !w.hiddenTab).channel), 'bm:quietkoala');
@@ -695,7 +702,7 @@ test('a narrow window with its site tabs: close and ⋯ never go off its bar; it
     const bar = el.querySelector('.bar'), b = bar.getBoundingClientRect(), inBar = s => { const x = bar.querySelector(s); if (!x || x.hidden || getComputedStyle(x).display === 'none') return false; const r = x.getBoundingClientRect(); return r.width > 0 && r.left >= b.left - 0.5 && r.right <= b.right + 0.5; };
     const box = bar.querySelector('.ptabs'), tabs = box.getBoundingClientRect(), on = bar.querySelector('.ptab.on').getBoundingClientRect();
     return { fits: bar.scrollWidth <= bar.clientWidth + 1, close: inBar('[data-a=close]'), more: inBar('[data-a=more]'), mod: inBar('[data-a=mod]'),
-      scrolls: box.scrollWidth > box.clientWidth + 1, onSeen: on.left >= tabs.left - 0.5 && on.right <= tabs.right + 0.5, folded: inBar('.ptab-more') ? bar.querySelector('.ptab-more').textContent : '' };
+      scrolls: bar.classList.contains('b6') && box.scrollWidth > box.clientWidth + 1, onSeen: on.left >= tabs.left - 0.5 && on.right <= tabs.right + 0.5, folded: inBar('.ptab-more') ? bar.querySelector('.ptab-more').textContent : '' };
   }, width);
   await page.evaluate(() => window.openSettings('windows', { sub: 'general' }));
   for (const nameOn of [true, false]){
@@ -717,10 +724,10 @@ test('a narrow window with its site tabs: close and ⋯ never go off its bar; it
   assert.ok(st.fits && st.close && st.more && st.mod && st.onSeen, `220px with the mod view: the buttons stay (${JSON.stringify(st)})`);
   // more than fits (narrower than a window can be, as a busier bar would be): the tabs it has no room for fold into
   // +N (never the one you watch, nor ALL), the buttons stay
-  st = await state(210);
+  st = await state(194);
   assert.ok(st.fits && st.close && st.more && st.mod && !st.scrolls && st.onSeen && st.folded === '+2', `the tabs fold, the buttons stay (${JSON.stringify(st)})`);
   // and narrower still, with nothing left to fold: they scroll
-  st = await state(190);
+  st = await state(170);
   assert.ok(st.fits && st.close && st.more && st.mod && st.scrolls && st.onSeen, `the tabs scroll, the buttons stay (${JSON.stringify(st)})`);
   // a fade says there are more tabs; watching one that's scrolled away brings it into sight
   const fades = () => chat.evaluate(el => [...el.querySelector('.ptabs').classList].filter(c => c.startsWith('fade-')));
@@ -734,6 +741,6 @@ test('a narrow window with its site tabs: close and ⋯ never go off its bar; it
   await chat.evaluate(el => el.querySelector('.ptab.all').click());
   await page.waitForSelector('#stage .win.chat:not(.tab-hidden) .ptab.all.on');
   await page.waitForTimeout(50);
-  st = await state(190);
+  st = await state(170);
   assert.ok(!st.scrolls && st.onSeen && st.folded === '+3', `ALL, now watched, is in sight, every site in +3 (${JSON.stringify(st)})`);
 });

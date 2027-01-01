@@ -49,8 +49,9 @@ function fitBar(bar){
   if (!fits()){ bar.classList.add('b3'); name.style.minWidth = ''; }
   if (!fits()) bar.classList.add('b4');
   if (!fits()) bar.classList.add('b5');
-  if (!fits()) foldTabs(bar, fits);
-  if (bar.scrollWidth > bar.clientWidth) bar.classList.add('b6');   // (not a pixel over: it would come off close)
+  const flush = () => bar.scrollWidth <= bar.clientWidth;        // (not a pixel over: it would come off close)
+  if (!flush()) foldTabs(bar, flush);
+  if (!flush()) bar.classList.add('b6');
   fadeTabs(bar.querySelector('.ptabs'), true);
   bar.fitObs?.takeRecords();                               // ignore our own changes
 }
