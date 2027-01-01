@@ -1,25 +1,26 @@
-/* Velora: how the page shows something as Velora's, everywhere it does (youtube/site.css says how these files work). */
+/* Velora: how the page shows something as Velora's, everywhere it does (youtube/site.css says how these files work).
+   Its gold is its logo's; on its gold, text is a near-black brown. */
 
 /* A linked window's site tabs (windows/frames.css): its tab, and the tab showing */
-.ptab.velora{color:#f8cd6b}
-.ptab.on.velora{background:#f5b82e;color:#1a1204}
+.ptab.velora{color:#f0c84a}
+.ptab.on.velora{background:#e2af00;color:#1a1204}
 
 /* The switch control's list (platforms.css): the dot by its channels' names */
-.fs-item.plat-velora .fs-name .dot{background:#f5b82e}
+.fs-item.plat-velora .fs-name .dot{background:#e2af00}
 
 /* ALL (chat/all-chat.css): the send box and its button, a reward's line, pins, the chat's modes, polls */
-.all-view[data-send=velora]{--site:#f5b82e}
-.all-pinchip.ping-velora{--pc:#f5b82e;background:#f5b82e}
-.all-modes-velora{--sc:#f8cd6b}
+.all-view[data-send=velora]{--site:#e2af00}
+.all-pinchip.ping-velora{--pc:#e2af00;background:#e2af00}
+.all-modes-velora{--sc:#f0c84a}
 
 /* Its badge (alerts/alerts.css's .pi): next to channel names, on ALL's lines, in lists */
-.pi-velora{background:#f5b82e;color:#1a1204}
+.pi-velora{background:#e2af00;color:#1a1204}
 
 /* Accounts (panels/channels/import-progress.css): the dot of a login that's on */
-.am-row[data-p=velora].on .pdot{background:#f5b82e}
+.am-row[data-p=velora].on .pdot{background:#e2af00}
 
 /* Profiles (panels/profiles/profiles.css): its site chip */
-.pf-plat.velora{background:rgba(245,184,46,.18);color:#f8cd6b}
+.pf-plat.velora{background:rgba(226,175,0,.18);color:#f0c84a}
 
 /* Settings › Developer (panels/developer/developer.css): its pill */
-.dv-velora{background:#f5b82e;color:#1a1204}
+.dv-velora{background:#e2af00;color:#1a1204}
