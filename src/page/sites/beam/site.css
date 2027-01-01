@@ -1,25 +1,26 @@
-/* Beam: how the page shows something as Beam's, everywhere it does (youtube/site.css says how these files work). */
+/* Beam: how the page shows something as Beam's, everywhere it does (youtube/site.css says how these files work).
+   Its blue is its logo's (#0196dc), with its logo's dark navy on it (white on it is too faint to read small). */
 
 /* A linked window's site tabs (windows/frames.css): its tab, and the tab showing */
-.ptab.beam{color:#6fb0ff}
-.ptab.on.beam{background:#2f8cff;color:#ffffff}
+.ptab.beam{color:#4fc0f5}
+.ptab.on.beam{background:#0196dc;color:#0b1f33}
 
 /* The switch control's list (platforms.css): the dot by its channels' names */
-.fs-item.plat-beam .fs-name .dot{background:#2f8cff}
+.fs-item.plat-beam .fs-name .dot{background:#0196dc}
 
 /* ALL (chat/all-chat.css): the send box and its button, a reward's line, pins, the chat's modes, polls */
-.all-view[data-send=beam]{--site:#2f8cff}
-.all-pinchip.ping-beam{--pc:#2f8cff;background:#2f8cff}
-.all-modes-beam{--sc:#6fb0ff}
+.all-view[data-send=beam]{--site:#0196dc}
+.all-pinchip.ping-beam{--pc:#0196dc;background:#0196dc}
+.all-modes-beam{--sc:#4fc0f5}
 
 /* Its badge (alerts/alerts.css's .pi): next to channel names, on ALL's lines, in lists */
-.pi-beam{background:#2f8cff;color:#ffffff}
+.pi-beam{background:#0196dc;color:#0b1f33}
 
 /* Accounts (panels/channels/import-progress.css): the dot of a login that's on */
-.am-row[data-p=beam].on .pdot{background:#2f8cff}
+.am-row[data-p=beam].on .pdot{background:#0196dc}
 
 /* Profiles (panels/profiles/profiles.css): its site chip */
-.pf-plat.beam{background:rgba(47,140,255,.18);color:#6fb0ff}
+.pf-plat.beam{background:rgba(1,150,220,.18);color:#4fc0f5}
 
 /* Settings › Developer (panels/developer/developer.css): its pill */
-.dv-beam{background:#2f8cff;color:#ffffff}
+.dv-beam{background:#0196dc;color:#0b1f33}
