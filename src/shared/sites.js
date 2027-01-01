@@ -5,7 +5,9 @@
 //
 // A channel id is the site's prefix and the channel's name there: Kick "name" (the site with no prefix), Twitch
 // "tw:name", YouTube "yt:@handle" | "yt:c:UC…" (a channel's id) | "yt:v:VIDEOID" (one video, not a channel), Rumble
-// "ru:name" (rumble.com/c/name) | "ru:u:name" (rumble.com/user/name) | "ru:v:v35waq4" (one video, by its page's id).
+// "ru:name" (rumble.com/c/name) | "ru:u:name" (rumble.com/user/name) | "ru:v:v35waq4" (one video, by its page's id), Velora
+// "ve:name", Antislave "as:name", Beam "bm:slug" (its name, or the uuid of a channel without one) | "bm:g:<uuid>"
+// (beamstream.gg/beamstreamgg%2F<uuid>).
 (function (root, factory) {
   if (typeof module === 'object' && module.exports) module.exports = factory();
   else root.SmvSites = factory();
@@ -17,7 +19,8 @@
   // video: the ids that are one video rather than a channel; keepCase: the ids whose case matters (norm keeps it), null
   // for none; kinds: the ids with a kind after the prefix ("ru:u:"), left out of the channel's name there (bare), null
   // for none;
-  // home: a channel's page is home + its name there (lower case).
+  // home: a channel's page is home + its name there (lower case); off: it starts switched off (Settings › Sites: every
+  // site can be switched off, and these ones start that way).
   const SITES = [
     { id: 'kick', name: 'Kick', letter: 'K', prefix: '', partition: 'persist:kick', hosts: ['kick.com'], signIn: [], home: 'https://kick.com/',
       ids: [/^[a-z0-9_-]{1,40}$/i], video: null, keepCase: null, kinds: null },
@@ -27,7 +30,16 @@
       signIn: ['google.com'], home: 'https://www.youtube.com/', ids: [/^yt:@[\w.\-]{1,100}$/, /^yt:c:UC[\w-]{10,40}$/, /^yt:v:[\w-]{11}$/],
       video: /^yt:v:/, keepCase: /^yt:(v|c):/i, kinds: null },
     { id: 'rumble', name: 'Rumble', letter: 'R', prefix: 'ru:', partition: 'persist:rumble', hosts: ['rumble.com'], signIn: [], home: 'https://rumble.com/c/',
-      ids: [/^ru:[a-z0-9_.-]{1,60}$/, /^ru:u:[a-z0-9_.-]{1,60}$/, /^ru:v:v[a-z0-9]{3,12}$/], video: /^ru:v:/, keepCase: null, kinds: /^ru:(u|v):/ }
+      ids: [/^ru:[a-z0-9_.-]{1,60}$/, /^ru:u:[a-z0-9_.-]{1,60}$/, /^ru:v:v[a-z0-9]{3,12}$/], video: /^ru:v:/, keepCase: null, kinds: /^ru:(u|v):/ },
+    // (off until you turn them on: Settings › Sites)
+    { id: 'velora', name: 'Velora', letter: 'V', prefix: 've:', partition: 'persist:velora', hosts: ['velora.tv'], signIn: [], home: 'https://www.velora.tv/',
+      ids: [/^ve:[a-z0-9_.-]{1,40}$/], video: null, keepCase: null, kinds: null, off: true },
+    { id: 'antislave', name: 'Antislave', letter: 'A', prefix: 'as:', partition: 'persist:antislave', hosts: ['antislave.com'], signIn: [], home: 'https://www.antislave.com/',
+      ids: [/^as:[a-z0-9_-]{1,40}$/], video: null, keepCase: null, kinds: null, off: true },
+    // Beam: a channel without a name of its own is at its uuid ("bm:<uuid>"), an older one at "beamstreamgg/<uuid>"
+    // ("bm:g:<uuid>": its addresses write it beamstreamgg%2F<uuid>)
+    { id: 'beam', name: 'Beam', letter: 'B', prefix: 'bm:', partition: 'persist:beam', hosts: ['beamstream.gg'], signIn: [], home: 'https://beamstream.gg/',
+      ids: [/^bm:[a-z0-9_-]{1,40}$/, /^bm:g:[0-9a-f-]{36}$/], video: null, keepCase: null, kinds: /^bm:g:/, off: true }
   ];
 
   // The list's helpers, for a list of sites (the tests make one with a made-up site too). DEFAULT: the site a bare

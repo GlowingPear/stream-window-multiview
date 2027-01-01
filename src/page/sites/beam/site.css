@@ -1,0 +1,25 @@
+/* Beam: how the page shows something as Beam's, everywhere it does (youtube/site.css says how these files work). */
+
+/* A linked window's site tabs (windows/frames.css): its tab, and the tab showing */
+.ptab.beam{color:#6fb0ff}
+.ptab.on.beam{background:#2f8cff;color:#ffffff}
+
+/* The switch control's list (platforms.css): the dot by its channels' names */
+.fs-item.plat-beam .fs-name .dot{background:#2f8cff}
+
+/* ALL (chat/all-chat.css): the send box and its button, a reward's line, pins, the chat's modes, polls */
+.all-view[data-send=beam]{--site:#2f8cff}
+.all-pinchip.ping-beam{--pc:#2f8cff;background:#2f8cff}
+.all-modes-beam{--sc:#6fb0ff}
+
+/* Its badge (alerts/alerts.css's .pi): next to channel names, on ALL's lines, in lists */
+.pi-beam{background:#2f8cff;color:#ffffff}
+
+/* Accounts (panels/channels/import-progress.css): the dot of a login that's on */
+.am-row[data-p=beam].on .pdot{background:#2f8cff}
+
+/* Profiles (panels/profiles/profiles.css): its site chip */
+.pf-plat.beam{background:rgba(47,140,255,.18);color:#6fb0ff}
+
+/* Settings › Developer (panels/developer/developer.css): its pill */
+.dv-beam{background:#2f8cff;color:#ffffff}
