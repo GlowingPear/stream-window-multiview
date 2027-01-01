@@ -10,7 +10,7 @@ const ALLOWED = [
   ['.sv, .sv button, .pf-card, .ly-item, .mp-row, .mp-row button, .th-item button, .es-live button, .lm-grid button', 'rows of a list: the channels, layouts and notifications are results of their own'],
   ['.gd-toc button, .gd-r, [data-topic], .gd-q, [data-help], [data-go], .gd-chip, .am-yk-how', 'a link to a page of Settings or the guide (each page is a command)'],
   ['#tourLayer button', 'the tour\'s Next, Back and End'],
-  ['.es-go, #spOpen, #spOpenSave, #spPlat button, .es-plat button', 'a box\'s own Open, for what\'s typed in it (the search box opens anything typed too)'],
+  ['.es-go, #spOpen, #spOpenSave, #spTurnOn, #spPlat button, .es-plat button', 'a box\'s own Open, for what\'s typed in it (the search box opens anything typed too)'],
   ['[data-addbtn], #mentWordAdd, .am-yk-add, .upd-save, #spamTryBtn, .ex-linkrow button', 'a box\'s own Add, Save or Check, for what\'s typed in it (the search box\'s Check “…” for spam takes the words typed)'],
   ['.st-play, .st-reveal, [data-play], #emoteExample', 'playing a sound, an example or showing hidden words, right where the option is'],
   ['.es-show', 'the welcome screen\'s "Show me": pointing at where a feature is (each feature is a command, and its guide page)'],

@@ -14,6 +14,8 @@ const SETTING_NAMES = new Set([
   'chatZoom', 'chatBlowup', 'chatBlowSize', 'stageCh', 'stageSplit', 'stageZoom', 'railCh', 'railZoom', 'lastSession', 'startMuted', 'snap',
   // Settings › General: the streams' quality, Fits the window's range, and what streams you can't see play at (windows/quality.js)
   'quality', 'qualityFit', 'qualityHidden',
+  // Settings › Sites: the sites you switched on or off (platforms/platforms.js)
+  'sitesOn',
   // channels
   'saved', 'savedTab', 'autoOpen', 'notifyAll', 'notifyOff', 'chNames', 'ytNames', 'watchSignedIn', 'watchAnyway',
   'chanOpts',              // Channel settings of a channel that isn't linked: its chat bots, its ALL tab, its streams' quality (platforms/linked.js)
@@ -35,7 +37,7 @@ const SETTING_NAMES = new Set([
   'link.peardrops', 'link.kickAuto', 'link.kickBefore', 'link.widget', 'link.dailyReward',
   // the bell, mentions and alerts
   'notifications', 'alerts', 'msg', 'mentions', 'spamHistory',   // (the last two: from before the bell, read once)
-  'mentOn', 'mentMuted', 'mentWords', 'myName', 'myTwitch', 'myYouTube', 'myRumble', 'bellCount', 'dnd',
+  'mentOn', 'mentMuted', 'mentWords', 'myName', 'myTwitch', 'myYouTube', 'myRumble', 'myVelora', 'myAntislave', 'myBeam', 'bellCount', 'dnd',
   'dndFor', 'desktopNotify',
   // chats
   'autoTranslate', 'noTranslate', 'translateAll', 'emotePreview', 'newEmotes', 'bigEmoteMenu', 'chatName', 'chatNameText', 'chatOverlay', 'chatOverlayOff', 'chatOverlayKeep', 'chatOverlaySecs', 'chatOverlayLines', 'chatCounts',
@@ -63,9 +65,9 @@ const SETTING_NAMES = new Set([
    sign-ins, history and what's only about this computer stay here. */
 const SYNCED = new Set([
   'theme', 'themes', 'keys', 'arrowSound', 'barNameStream', 'barNameChat', 'barButtons', 'closeEnded', 'toolbar', 'paletteOn', 'paletteRecent',
-  'saved', 'autoOpen', 'notifyAll', 'notifyOff', 'chNames', 'chanOpts',
+  'sitesOn', 'saved', 'autoOpen', 'notifyAll', 'notifyOff', 'chNames', 'chanOpts',
   'linkedOn', 'streamers', 'linkedNot', 'linkedOpts', 'allBots', 'allEvents', 'allSend', 'allTimeout', 'allHype', 'allHidden',
-  'mentOn', 'mentMuted', 'mentWords', 'myName', 'myTwitch', 'myYouTube', 'myRumble', 'dndFor', 'desktopNotify', 'alerts',
+  'mentOn', 'mentMuted', 'mentWords', 'myName', 'myTwitch', 'myYouTube', 'myRumble', 'myVelora', 'myAntislave', 'myBeam', 'dndFor', 'desktopNotify', 'alerts',
   'autoTranslate', 'noTranslate', 'translateAll', 'emotePreview', 'newEmotes', 'bigEmoteMenu', 'chatName', 'chatNameText',
   'chatOverlay', 'chatOverlayOff', 'chatOverlayKeep', 'chatOverlaySecs', 'chatOverlayLines', 'chatCounts',
   'shoutOn', 'shoutModOnly', 'shoutSend', 'shoutText', 'shoutChannels', 'shoutTwitch', 'shoutAgain', 'shoutRunN', 'shoutStreamers', 'shoutListFirst',

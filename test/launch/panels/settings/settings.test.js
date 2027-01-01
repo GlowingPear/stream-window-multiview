@@ -76,6 +76,14 @@ test('the Account menu has one item per site that follows your login', T, async 
   await win.waitForSelector('#settingsDlg:not([hidden])');
   assert.equal(await settingsTab(), 'accounts');
   await win.keyboard.press('Escape');
+  // a site switched on in Settings › Sites gets its item; off again, it's gone
+  // (the page says who's in again as it does: logged out everywhere here)
+  await win.evaluate(() => window.setSiteOn('velora', true));
+  await win.waitForTimeout(200);
+  assert.deepEqual(await menu('Account'), ['Log in to Kick…', 'Log in to Twitch…', 'Log in to YouTube…', 'Log in to Rumble…', 'Log in to Velora…', 'Account settings…']);
+  await win.evaluate(() => window.setSiteOn('velora', false));
+  await win.waitForTimeout(200);
+  assert.deepEqual(await menu('Account'), ['Log in to Kick…', 'Log in to Twitch…', 'Log in to YouTube…', 'Log in to Rumble…', 'Account settings…']);
   await win.evaluate(() => window.kmv.accountsState({ kick: '', twitch: '', youtube: false }));
 });
 
@@ -119,7 +127,7 @@ test('every tab is there in the app, and the Accounts menu links to the rest', T
   assert.equal(await settingsTab(), 'accounts');
   assert.ok(await win.isHidden('#accountMenu'), 'the menu closes');
   const tabs = await win.$$eval('#settingsDlg .st-rail button', b => b.filter(x => !x.hidden).map(x => x.dataset.s));
-  assert.deepEqual(tabs, ['general', 'chat', 'search', 'windows', 'layouts', 'themes', 'accounts', 'linked', 'apps', 'kick', 'youtube', 'rumble', 'extensions', 'notify', 'mentions', 'support', 'shoutouts', 'spam', 'flagged', 'guide', 'keys', 'updates', 'sync', 'developer']);
+  assert.deepEqual(tabs, ['general', 'chat', 'search', 'windows', 'layouts', 'themes', 'sites', 'accounts', 'linked', 'apps', 'kick', 'youtube', 'rumble', 'extensions', 'notify', 'mentions', 'support', 'shoutouts', 'spam', 'flagged', 'guide', 'keys', 'updates', 'sync', 'developer']);
   assert.deepEqual(await win.$$eval('#settingsDlg .st-rail-sec', h => h.filter(x => !x.hidden).map(x => x.textContent)), ['Appearance', 'Sites', 'Alerts', 'Moderation', 'Help']);
   assert.ok(await win.isVisible('#settingsDlg .am-watch'), 'Watch signed in moved here');
   assert.ok(await win.isHidden('[data-me="kick"]'), 'your usernames are under Mentions');
@@ -139,7 +147,7 @@ test('every tab is there in the app, and the Accounts menu links to the rest', T
   await win.keyboard.press('Escape');
   assert.ok(await win.isHidden('#settingsDlg'));
   await win.click('#loginBtn');
-  assert.equal(await win.$$eval('#accountMenu .am-imp', b => b.length), 4, 'Import follows is in the Accounts menu too');
+  assert.equal(await win.$$eval('#accountMenu .am-imp', b => b.filter(x => x.closest('.am-row').getClientRects().length).length), 4, 'Import follows is in the Accounts menu too (the sites that are on)');
   await win.keyboard.press('Escape');
 });
 

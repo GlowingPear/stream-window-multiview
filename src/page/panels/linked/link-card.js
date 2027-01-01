@@ -6,14 +6,13 @@ import { openSettings } from '../settings/settings.js';
 import { shoutCardEl } from '../settings/shout-cards.js';
 import { accountsOf, botsOf, canLink, chanOpt, link, linkOpt, linkedOn, nameOf, notSame, ordered, setChanOpt,
   setMain, setOn, setStreamerOpt, siteNum, streamerBots, streamerName, streamerOf, suggestions, unlink, unlinkAll } from '../../platforms/linked.js';
-import { PLAT_NAME, chLabel, isVideo, parseInput, platOf, siteBadge } from '../../platforms/platforms.js';
+import { PLAT_NAME, chLabel, isVideo, parseInput, platOf, siteBadge, siteIds } from '../../platforms/platforms.js';
 import { ask } from '../../shared/ask.js';
 import { element } from '../../shared/element.js';
 import { flash } from '../../shared/flash.js';
 import { icon } from '../../shared/icons.js';
 import { settings } from '../../shared/settings.js';
 import { store } from '../../shared/store.js';
-import { PLATFORMS } from '../../sites/sites.js';
 import { QUALITIES, choiceName, qualityOf } from '../../windows/quality-pick.js';
 
 /* ---- Channel settings: a channel's or a linked streamer's card. Its accounts (live or not), the main one, suggestions,
@@ -73,7 +72,7 @@ function renderCard(){
     }));
   }
   // add an account: its site (one they don't have yet first; another on a site they have is fine too), and a name, @handle or link
-  const sites = Object.keys(PLATFORMS), free = sites.filter(p => !chs.some(c => platOf(c) === p));
+  const sites = siteIds(), free = sites.filter(p => !chs.some(c => platOf(c) === p));
   if (!sites.includes(curPlat)) curPlat = free[0] || sites[0];   // (until you pick one)
   const inp = element('input', { class: 'st-in lc-in', id: 'lcIn', dataset: { cmd: 'link.card' }, placeholder: 'Name, @handle or link', autocomplete: 'off', spellcheck: false, 'aria-label': 'Their name, @handle or link' });
   const err = element('div', { class: 'lc-err', hidden: true });

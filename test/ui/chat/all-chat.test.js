@@ -39,6 +39,14 @@ const pick = async (page, cmd) => {
 const subItems = async (page, sub) => { await openSub(page, sub); return page.$$eval('.all-lm-sub .all-li', l => l.map(b => b.textContent.trim())); };
 const lines = page => page.$$eval('#stage .win.chat:not(.tab-hidden) .all-list > *', l => l.map(e => [...e.classList].filter(c => /^al-(m|ev|me|rep|bot|del|hl|anim)$/.test(c)).join(' ') + ' | ' + e.textContent.replace(/\s+/g, ' ').trim()));
 
+test('ALL with a chat that relays the streamer\'s others (Antislave\'s carries their Kick and Twitch): a relayed line is left out when ALL reads that chat itself', async t => {
+  const S = { ...STREAMER, accounts: ['quietkoala', 'tw:quietkoala', 'as:quietkoala'] }, live = { ...LIVE, 'as:quietkoala': { live: true, checked: now } };
+  const page = await allApp(t, { streamers: JSON.stringify([S]), saved: JSON.stringify(S.accounts), sitesOn: JSON.stringify({ antislave: true }) }, S.accounts, live);
+  await page.click('#stage .win.chat:not(.tab-hidden) .ptab.all');
+  const row = (id, source, text) => ({ t: 'message', r: { id, source, username: 'PipTheOwl', badges: [], color: '', content: text, kick_id: source === 'kick' ? 'k-' + id : null, sent_at: new Date().toISOString(), emotes: null, reply: null } });
+  await feed(page, 'as:quietkoala', { s: 'antislave', raw: [row(1, 'antislave', 'said on antislave'), row(2, 'twitch', 'relayed from twitch'), row(3, 'kick', 'relayed from kick'), row(4, 'x', 'relayed from x')] });
+  assert.deepEqual(await lines(page), ['al-m | APipTheOwl: said on antislave', 'al-m | APipTheOwl: relayed from x'], 'Kick\'s and Twitch\'s come from their own chats');
+});
 test('an ALL tab before the sites: it shows their chats as one list, and a site\'s tab shows its own chat again', async t => {
   const page = await allApp(t);
   assert.deepEqual(await tabs(page), ['ALL', 'K*', 'T', 'Y']);

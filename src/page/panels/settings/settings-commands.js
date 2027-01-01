@@ -13,13 +13,13 @@ const paneName = btn => [...btn.childNodes].filter(n => n.nodeType === 3).map(n 
 const textOf = t => [...t.childNodes].filter(n => n.nodeType === 3 || (n.nodeType === 1 && !/^(SMALL|BUTTON|EM)$/.test(n.tagName))).map(n => n.textContent).join('').replace(/\s+/g, ' ').trim();
 // the pages showing here (a desktop-only page isn't in a browser), with their rail button
 function stPanes(){
-  return [...settingsDlg.querySelectorAll('.st-rail button[data-s]')].filter(b => !b.hidden)
+  return [...settingsDlg.querySelectorAll('.st-rail button[data-s]')].filter(b => !b.hidden && !b.classList.contains('site-off'))
     .map(b => ({ s: b.dataset.s, name: paneName(b), pane: settingsDlg.querySelector(`.st-pane[data-s="${b.dataset.s}"]`) })).filter(p => p.pane);
 }
 // a row that isn't there here: hidden itself (or something between it and its page is, other than a tab's part)
 function stRowOff(row, pane){
   for (let e = row; e && e !== pane; e = e.parentElement){
-    if (e.hidden && !e.classList.contains('st-subpane')) return true;
+    if ((e.hidden && !e.classList.contains('st-subpane')) || e.classList.contains('site-off')) return true;   // (site-off: a site that's switched off)
     if ((!DESKTOP && e.classList.contains('desk-only')) || (ROLE !== 'main' && e.classList.contains('main-only'))) return true;
   }
   return false;

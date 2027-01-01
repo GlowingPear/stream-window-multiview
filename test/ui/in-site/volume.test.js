@@ -33,3 +33,23 @@ test('playing a live stream that fell behind catches up to the newest part it ha
 test('playing a live stream that\'s close to the newest part it has loaded leaves it where it is', async t => {
   assert.equal(await timeAfterPlay(await playerOf(t, { at: 10, buffered: 15 })), 10);
 });
+
+test('a <moq-watch> player (a MoQ stream on a canvas, no pause() or play()): the app\'s volume, mute and pause reach it', async t => {
+  const page = await openApp(t);
+  const js = await page.evaluate(async () => (await import('./page/in-site/volume.js')).VOL_JS);
+  await page.evaluate(() => {
+    const p = document.createElement('moq-watch');
+    Object.assign(p, { volume: 1, muted: false, paused: false });
+    document.body.append(p);
+  });
+  await page.evaluate(js);
+  const state = () => page.evaluate(() => { const p = document.querySelector('moq-watch'); return [p.volume, p.muted, p.paused]; });
+  await page.evaluate(() => window.__kmv.set(0.3, true));
+  assert.deepEqual(await state(), [0.3, true, false]);
+  assert.equal(await page.evaluate(() => window.__kmv.applied()), true, 'its sound can be let out');
+  assert.deepEqual(await page.evaluate(() => window.__kmv.get()), { v: 0.3, m: true, p: false });
+  await page.evaluate(() => window.__kmv.pause());
+  assert.deepEqual(await state(), [0.3, true, true]);
+  await page.evaluate(() => window.__kmv.play());
+  assert.deepEqual(await state(), [0.3, true, false]);
+});

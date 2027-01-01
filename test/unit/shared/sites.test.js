@@ -1,5 +1,5 @@
 // The list of sites both sides share (src/shared/sites.js): channel ids, their sites, names, hosts; and a made-up
-// fifth site, to show the list's helpers take one with nothing else changed.
+// site of its own, to show the list's helpers take one with nothing else changed.
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const S = require('../../../src/shared/sites.js');
@@ -8,8 +8,8 @@ const S = require('../../../src/shared/sites.js');
 const PEARSTREAM = { id: 'pearstream', name: 'Pearstream', letter: 'P', prefix: 'ps:', partition: 'persist:pearstream', hosts: ['pearstream.example'],
   signIn: ['login.pear.example'], home: 'https://pearstream.example/', ids: [/^ps:[a-z0-9]{2,20}$/], video: null, keepCase: null };
 
-test('the four sites, in order, each with what both sides read', () => {
-  assert.deepEqual(S.IDS, ['kick', 'twitch', 'youtube', 'rumble']);
+test('the seven sites, in order, each with what both sides read', () => {
+  assert.deepEqual(S.IDS, ['kick', 'twitch', 'youtube', 'rumble', 'velora', 'antislave', 'beam']);
   assert.equal(S.DEFAULT, 'kick');
   for (const s of S.SITES) {
     assert.equal(S.byId[s.id], s);
@@ -19,6 +19,24 @@ test('the four sites, in order, each with what both sides read', () => {
     assert.match(s.partition, /^persist:/);
     assert.match(s.home, /^https:\/\/.+\/$/);
   }
+  assert.equal(new Set(S.SITES.map(s => s.letter)).size, S.SITES.length, 'each site has a letter of its own');
+  assert.equal(new Set(S.SITES.map(s => s.prefix)).size, S.SITES.length, 'each site has a prefix of its own');
+});
+
+test('the sites that start switched off (Settings › Sites): the three newest', () => {
+  assert.deepEqual(S.SITES.filter(s => s.off).map(s => s.id), ['velora', 'antislave', 'beam']);
+});
+
+test('Velora, Antislave and Beam ids; Beam\'s channels without a name are at their uuid, older ones at beamstreamgg/<uuid>', () => {
+  assert.deepEqual(['ve:lefty', 'VE:LeftY', 'as:cashmeow', 'bm:adatudegames', 'bm:43ed456f-ad7c-4f6a-b34c-eea009462fda', 'bm:g:9d7521b1-b1e7-4cb2-8d60-d13a420ddf41'].map(S.siteOf),
+    ['velora', 'velora', 'antislave', 'beam', 'beam', 'beam']);
+  for (const ch of ['ve:lefty', 've:the.cat_ranch', 'as:cashmeow', 'as:d0peb0i', 'bm:adatudegames', 'bm:43ed456f-ad7c-4f6a-b34c-eea009462fda', 'bm:g:9d7521b1-b1e7-4cb2-8d60-d13a420ddf41'])
+    assert.equal(S.validCh(ch), true, ch);
+  for (const ch of ['ve:', 've:LeftY', 'as:', 'as:a.b', 'bm:', 'bm:g:', 'bm:g:notauuid', 'bm:a/b', 'bm:constructor']) assert.equal(S.validCh(ch), false, ch);
+  assert.equal(S.normCh('BM:AdatudeGames'), 'bm:adatudegames');
+  assert.deepEqual(['ve:lefty', 'as:cashmeow', 'bm:adatudegames', 'bm:g:9d7521b1-b1e7-4cb2-8d60-d13a420ddf41'].map(S.bare),
+    ['lefty', 'cashmeow', 'adatudegames', '9d7521b1-b1e7-4cb2-8d60-d13a420ddf41'], 'Beam\'s kind of channel isn\'t part of its name');
+  assert.deepEqual(['www.velora.tv', 'api.antislave.com', 'beamstream.gg'].map(h => S.siteOfHost(h).id), ['velora', 'antislave', 'beam']);
 });
 
 test('a channel\'s site from its prefix (in any case); a bare name is Kick\'s; nothing is no site', () => {
@@ -62,9 +80,9 @@ test('the site a web address is on: its pages, and (unless left out) the sign-in
   assert.equal(S.siteOfHost(''), null);
 });
 
-test('a fifth site: added to the list, every helper takes it, and the others are as they were', () => {
+test('a site of its own: added to the list, every helper takes it, and the others are as they were', () => {
   const T = S.make([...S.SITES, PEARSTREAM], 'kick');
-  assert.deepEqual(T.IDS, ['kick', 'twitch', 'youtube', 'rumble', 'pearstream']);
+  assert.deepEqual(T.IDS, [...S.IDS, 'pearstream']);
   assert.equal(T.siteOf('ps:pip'), 'pearstream');
   assert.equal(T.siteOf('PS:Pip'), 'pearstream');
   assert.equal(T.normCh('PS:Pip'), 'ps:pip');

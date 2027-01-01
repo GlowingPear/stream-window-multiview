@@ -25,6 +25,7 @@
 .sp-addrow[hidden]{display:none}
 .sp-addl{min-width:0;max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sp-addl b{color:var(--text)}
+.sp-addrow.sp-off .sp-addl{max-width:none;flex:0 1 auto}   /* (a site that's off: no site picker, the words have its room) */
 .sp-plat{display:flex;gap:3px}
 .sp-plat[hidden]{display:none}
 .sp-plat button{height:26px;padding:0 8px;border:1px solid var(--line2);border-radius:999px;background:transparent;color:var(--text);font-size:12px;font-weight:600;cursor:pointer}
@@ -35,6 +36,7 @@
 .sp-plat button.on.bad{background:transparent;color:var(--danger)}
 .sp-addrow .btn{height:28px;padding:0 10px;font-size:12px;font-weight:700;margin-left:auto}
 .sp-addrow .btn + .btn{margin-left:0}
+.sp-addrow #spTurnOn{margin-left:auto}   /* (in Open's place, after the hidden ones) */
 .sp-addrow .btn[hidden]{display:none}
 .sp-addrow .btn.busy{color:transparent;position:relative;pointer-events:none}
 .sp-addrow .btn.busy::after{content:"";position:absolute;inset:0;margin:auto;width:12px;height:12px;border-radius:50%;border:2px solid currentColor;border-color:var(--text) transparent var(--text) transparent;animation:spin .7s linear infinite}

@@ -1,7 +1,7 @@
 import { $, ROLE, input } from '../../core.js';
 import { addParsed } from '../../layout/placement.js';
-import { channelRow, fmtViewers, loadSavedProfiles, persistSaved, renderSaved, saved, savedTab } from './channels.js';
-import { PLAT_NAME } from '../../platforms/platforms.js';
+import { channelRow, fmtViewers, loadSavedProfiles, persistSaved, renderSaved, saved, shownTab } from './channels.js';
+import { PLAT_NAME, siteOn } from '../../platforms/platforms.js';
 import { flash } from '../../shared/flash.js';
 import { panel } from '../../toolbar/toolbar.js';
 
@@ -24,7 +24,7 @@ function loadFollows(){
 }
 function followSugs(q){
   if (!follows.on || !follows.items.length || !window.SmvFollows) return [];
-  const items = savedTab === 'all' ? follows.items : follows.items.filter(f => f.site === savedTab);
+  const tab = shownTab(), items = follows.items.filter(f => siteOn(f.site) && (tab === 'all' || f.site === tab));   // (none from a site that's switched off)
   return SmvFollows.suggest({ follows: items, saved, live: follows.live, q, max: 5 });
 }
 function appendFollowSugs(list, q){

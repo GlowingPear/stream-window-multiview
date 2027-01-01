@@ -88,6 +88,7 @@ import { init as panelsSettingsSettings } from './panels/settings/settings.js';
 import { init as panelsSettingsGeneral } from './panels/settings/general.js';
 import { init as panelsSettingsShoutouts } from './panels/settings/shoutouts.js';
 import { init as panelsSettingsWindowsPane } from './panels/settings/windows-pane.js';
+import { init as panelsSettingsSitesPane } from './panels/settings/sites-pane.js';
 import { init as panelsLinkedLinkCard } from './panels/linked/link-card.js';
 import { init as panelsLinkedLinkedPane } from './panels/linked/linked-pane.js';
 import { init as panelsSettingsAlerts } from './panels/settings/alerts.js';
@@ -198,6 +199,7 @@ import { init as panelsSettingsSync } from './panels/settings/sync.js';
   panelsSettingsGeneral,
   panelsSettingsShoutouts,
   panelsSettingsWindowsPane,
+  panelsSettingsSitesPane,
   panelsLinkedLinkCard,
   panelsLinkedLinkedPane,
   panelsSettingsAlerts,

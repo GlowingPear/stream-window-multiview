@@ -7,7 +7,7 @@ import { chatFocusLayout, layoutChatsOnly } from './layouts.js';
 import { refitLocked } from './lock.js';
 import { save } from '../persistence.js';
 import { streamerOf } from '../platforms/linked.js';
-import { chLabel, isVideo, rememberName } from '../platforms/platforms.js';
+import { PLAT_NAME, chLabel, chOn, isVideo, platOf, rememberName } from '../platforms/platforms.js';
 import { DESKTOP } from '../shared/env.js';
 import { flash } from '../shared/flash.js';
 import { openStreamer } from '../windows/frames.js';
@@ -37,6 +37,8 @@ function addChatBeside(sw){
 
 // p: { channel, only } from parseInput (or { url, only: 'web' }); p.mode overrides the Stream / Chat dropdown
 function addParsed(p){
+  // a channel of a site that's switched off (Settings › Sites) doesn't open
+  if (p.channel && !chOn(p.channel)){ flash(`${PLAT_NAME[platOf(p.channel)]} is switched off: turn it on in Settings › Sites to open its channels`); return; }
   const mode = p.mode || modeSel.value;
   // a linked streamer's account: their window, showing this site (others as tabs: windows/frames.js)
   if (p.channel && !p.separate && streamerOf(p.channel) && !(popped && !popPartial)){

@@ -214,7 +214,9 @@ function placeMinis(){
       minis.set(ch, m);
       wv.addEventListener('dom-ready', () => {
         m.ready = true;
-        if (/youtube\.com/.test(s.mini) && scripts.ytcss){ try { wv.insertCSS(scripts.ytcss); } catch {} wv.executeJavaScript(scripts.ytfit).catch(() => {}); }
+        let hn = ''; try { hn = new URL(s.mini).hostname; } catch {}
+        const trim = (scripts.trims || []).find(t => t.hosts.some(h => hn === h || hn.endsWith('.' + h)));   // (a site's page trimmed to its player)
+        if (trim){ try { wv.insertCSS(trim.css); } catch {} if (trim.fit) wv.executeJavaScript(trim.fit).catch(() => {}); }
         m.sentPause = !!s.miniPaused;
         wv.executeJavaScript(`${scripts.vol};window.__kmv.set(0,true);${s.miniPaused ? 'window.__kmv.pause();' : ''}`).catch(() => {});
       });

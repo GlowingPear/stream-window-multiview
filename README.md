@@ -12,6 +12,7 @@ A desktop app for watching **Kick, Twitch, YouTube and Rumble** streams and chat
 
 **Watch everything at once**
 - Kick, Twitch, YouTube and Rumble streams and chats, plus regular YouTube videos
+- Velora, Antislave and Beam too, once you turn them on in **Settings › Sites** (where every site can be turned off)
 - Drag, resize and snap windows anywhere, or let a layout arrange them
 - Layouts: **Focus view**, **Game focus**, **Columns**, **Chat Stage**, **Chat Rail**, **Chat focus**, **Auto** and **Tile**
 - Save your own named layouts and switch between them from a dropdown
@@ -146,6 +147,9 @@ Open **Channels** (top left, or press `N`), paste or type any of these into its 
 | YouTube channel | `youtube.com/@name` or `@name` (opens their live stream) |
 | YouTube video | any `watch?v=`, `youtu.be/`, `/live/` or `/shorts/` link |
 | Rumble | `rumble.com/c/name`, `rumble.com/user/name` or `ru:name` (opens their live stream), or a live stream's `rumble.com/v…html` link |
+| Velora | `velora.tv/name` or `ve:name` (once Velora is on in Settings › Sites) |
+| Antislave | `antislave.com/name` or `as:name` (once Antislave is on) |
+| Beam | `beamstream.gg/name`, a channel's `beamstream.gg/<id>` link, or `bm:name` (once Beam is on) |
 
 ---
 
@@ -286,7 +290,7 @@ The app's code is in `src/`. The top folder only has the docs, the launchers and
 
 Everything about one site is in a folder of its own on each side, so a new site is those two folders and its entry in the list of sites; nothing else names a site, by its id or by its name. `npm test` checks it: code outside the sites' folders that names one fails (`test/unit/sites-in-their-folders.test.js`, with the few that do on purpose and why), and so does a site that's missing something or has it wrong.
 
-1. **Its entry in `src/shared/sites.js`:** its id, name, letter, the prefix of its channel ids (`tw:` for Twitch), what its channel ids look like, its storage, its web addresses and the sign-in pages it sends you to.
+1. **Its entry in `src/shared/sites.js`:** its id, name, letter, the prefix of its channel ids (`tw:` for Twitch), what its channel ids look like, its storage, its web addresses and the sign-in pages it sends you to. A new site gets `off: true`: it starts switched off, and people turn it on in Settings › Sites (every site has a switch there; `src/page/platforms/platforms.js` leaves a site that's off out of everything the page lists).
 2. **Its page folder, `src/page/sites/<id>/`**, and a line for it in `src/page/sites/sites.js`:
    - `site.js`: `new Site({ id: '<id>', … })`. `src/page/sites/adapter.js` lists every slot, what it's for and its default: the required ones (its addresses, reading its links, your name there, its colours), and the optional ones it fills in as it has them (its chat's mentions, held messages, shoutouts, emotes, moderating…). A slot it leaves out is the default, which says it hasn't got it, and the page leaves that out. A wrong or unknown slot stops the page as it loads, saying which.
    - `feed.js`: its chat's data as ALL's messages (for ALL, the alerts and the counts), and `in-site/`: its parts of the scripts that run inside its chat page (the tap that hears its chat's connection, pins, history, badges, the chat's modes). Without them its chat works on its own, without ALL.
@@ -305,14 +309,15 @@ Everything about one site is in a folder of its own on each side, so a new site 
 - YouTube sign-in only works through Firefox: Google blocks signing in inside apps, and Chrome and Edge lock their logins so they can't be copied. Sign in to YouTube in Firefox, then use **Copy my login from Firefox** in the app. Watching YouTube doesn't need a login.
 - YouTube chats aren't watched for @mentions.
 - Rumble: a Rumble video link plays only while it's live, and ALL can't pin a Rumble message.
+- Velora, Antislave and Beam start switched off (Settings › Sites). Velora's chat needs a Velora login to show; Antislave's own streams play only for its members, signed in (streams it relays from Kick or Twitch play signed out); none of the three has a quality setting the app can reach.
 - Chrome extensions: each chat site and each stream keeps its own extension settings. Extensions that need Chrome features the app doesn't have (blocking rules, capturing a page's sound, offscreen documents) only partly work.
-- The app depends on how Kick, Twitch, YouTube and Rumble's websites work today, so a change on their side can break a feature until the app is updated.
+- The app depends on how Kick, Twitch, YouTube, Rumble, Velora, Antislave and Beam's websites work today, so a change on their side can break a feature until the app is updated.
 
 ---
 
 ## Disclaimer
 
-Stream Multiview is an independent project. It is not affiliated with or endorsed by Kick, Twitch, YouTube, Rumble, Google or Discord. All trademarks belong to their owners.
+Stream Multiview is an independent project. It is not affiliated with or endorsed by Kick, Twitch, YouTube, Rumble, Velora, Antislave, Beam, Google or Discord. All trademarks belong to their owners.
 
 ---
 

@@ -11,7 +11,7 @@ import { infoFor } from '../channels/channels.js';
 import { showHelp } from '../help/help.js';
 import { ignoreSender, renderSpamHist, syncAlertControls } from '../settings/alerts.js';
 import { chBadge, nameOf, siteName } from '../../platforms/linked.js';
-import { PLAT_NAME, chLabel, chLabelP, deniedWord, heldByOf, platOf, siteNames } from '../../platforms/platforms.js';
+import { PLAT_NAME, chLabel, chLabelP, deniedWord, heldByOf, platOf, siteIds, siteNames, siteOn } from '../../platforms/platforms.js';
 import { element, esc } from '../../shared/element.js';
 import { DESKTOP } from '../../shared/env.js';
 import { flash } from '../../shared/flash.js';
@@ -331,7 +331,8 @@ function drawNotes(root, v, { limit, q = '', onTab } = {}){
     sel.innerHTML = '<option value="">All chats</option>' + per.map(([ch, n]) => `<option value="${esc(ch)}">${esc(chLabelP(ch))} (${n})</option>`).join('');
     sel.setAttribute('aria-label', 'Which chat');
   } else if (by === 'site'){
-    sel.innerHTML = '<option value="">All sites</option>' + Object.keys(PLAT_NAME).map(p => `<option value="${p}">${PLAT_NAME[p]}</option>`).join('');
+    if (v.pick && !siteOn(v.pick)) v.pick = '';   // (a site switched off since)
+    sel.innerHTML = '<option value="">All sites</option>' + siteIds().map(p => `<option value="${p}">${PLAT_NAME[p]}</option>`).join('');
     sel.setAttribute('aria-label', 'Which site');
   }
   sel.value = v.pick;

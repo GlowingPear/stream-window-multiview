@@ -30,6 +30,7 @@ import { winTimer } from '../shared/timers.js';
 import { isPaused } from './pause.js';
 import { applyQuality } from './quality.js';
 import { askIn, focusView, loadView, runIn } from './view.js';
+import { liveFirst } from './window-bar.js';
 import { createWin, pushVol } from './windows.js';
 
 /* ---- Tabs: one window for a linked streamer's sites (Settings › Linked channels) ----
@@ -340,6 +341,24 @@ function openAddMenu(w, at){
   tabMenu.style.left = Math.max(8, Math.min(innerWidth - tabMenu.offsetWidth - 8, r.left)) + 'px';
   tabMenu.style.top = Math.min(innerHeight - tabMenu.offsetHeight - 8, r.bottom + 6) + 'px';
 }
+// +N's menu: the tabs the bar had no room for (live ones first), each as it would say on its tab (live, @ you, likely spam, new)
+const MORE_MARK = { spam: 'likely spam', at: '@ you', gone: 'renamed?', new: 'new messages' };
+function openMoreMenu(w, at){
+  if (!tabMenu.hidden && tabMenuFor === at){ tabMenu.hidden = true; return; }
+  const tabs = liveFirst([...at.closest('.ptabs').querySelectorAll('.ptab.tab-ovf')]);
+  tabMenu.replaceChildren(element('div', { class: 'tm-head', role: 'presentation' }, 'More sites'),
+    ...tabs.map(b => {
+      const ch = b.dataset.ch, mark = Object.keys(MORE_MARK).find(k => b.classList.contains(k)), off = b.classList.contains('locked');
+      return element('button', { type: 'button', role: 'menuitem', class: 'tm-site' + (b.classList.contains('live') ? ' live' : ''), disabled: off, title: b.title, dataset: { cmd: 'win.tab', ch },
+        onclick: () => { tabMenu.hidden = true; if (b.isConnected) b.click(); } },
+        element('span', 'tm-ico', chBadge(ch)), element('span', 'tm-t', b.getAttribute('aria-label')),
+        mark ? element('small', 'tm-mark tm-' + mark, MORE_MARK[mark]) : off && element('small', null, 'opens when live'));
+    }));
+  tabMenu.hidden = false; tabMenuFor = at;
+  const r = at.getBoundingClientRect();
+  tabMenu.style.left = Math.max(8, Math.min(innerWidth - tabMenu.offsetWidth - 8, r.left)) + 'px';
+  tabMenu.style.top = Math.min(innerHeight - tabMenu.offsetHeight - 8, r.bottom + 6) + 'px';
+}
 
 /* ---- a short note inside a window (a tab ended, a raid, windows put together), with its buttons ---- */
 function frameNote(w, parts, buttons = [], ms = 15000){
@@ -596,11 +615,12 @@ function init(){
   closeOnOutside(tabMenu, { button: () => tabMenuFor });
   // the tabs on every window's bar: click, middle-click, right-click, drag out, arrow keys
   const stage = $('#stage');
-  const tabOf = e => { const b = e.target.closest('.ptab, .ptab-add, .ptab-join'); const el = b && b.closest('.win'); const w = el && wins.find(o => o.el === el); return b && w ? { b, w } : null; };
+  const tabOf = e => { const b = e.target.closest('.ptab, .ptab-add, .ptab-join, .ptab-more'); const el = b && b.closest('.win'); const w = el && wins.find(o => o.el === el); return b && w ? { b, w } : null; };
   stage.addEventListener('click', e => {
     const t = tabOf(e); if (!t) return;
     e.stopPropagation();
     if (t.b.classList.contains('ptab-add')) return openAddMenu(t.w, t.b);
+    if (t.b.classList.contains('ptab-more')) return openMoreMenu(t.w, t.b);
     if (t.b.classList.contains('ptab-join')) return joinTab(t.w);
     if (t.b.dataset.all) return setAll(t.w, true);
     if (t.b.classList.contains('solo') || t.b.classList.contains('locked') || t.b.dragged) return;

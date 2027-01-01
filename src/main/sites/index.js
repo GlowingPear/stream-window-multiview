@@ -35,7 +35,10 @@ const MODULES = {
   kick: checkModule('kick', require('./kick/site')),
   twitch: checkModule('twitch', require('./twitch/site')),
   youtube: checkModule('youtube', require('./youtube/site')),
-  rumble: checkModule('rumble', require('./rumble/site'))
+  rumble: checkModule('rumble', require('./rumble/site')),
+  velora: checkModule('velora', require('./velora/site')),
+  antislave: checkModule('antislave', require('./antislave/site')),
+  beam: checkModule('beam', require('./beam/site'))
 };
 const moduleOf = id => (SmvSites.IDS.includes(id) ? MODULES[id] : null);
 

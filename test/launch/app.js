@@ -5,6 +5,7 @@ const assert = require('node:assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { ROOT, playwright, killApp, tempDir } = require('../helpers');
+const SmvSites = require('../../src/shared/sites.js');
 
 function electronPath() {
   if (process.env.ELECTRON_PATH) return process.env.ELECTRON_PATH;
@@ -32,7 +33,7 @@ async function launchApp(opts = {}) {
   const output = [];                           // the app's last messages, to say why a start failed
   for (const s of [proc.stdout, proc.stderr]) s?.on('data', d => { output.push(String(d)); if (output.length > 40) output.shift(); });
   try {
-    await app.evaluate(({ app: eapp, session }) => {
+    await app.evaluate(({ app: eapp, session }, { partitions, hosts }) => {
       // Kick's and Twitch's players: an Amazon IVS player in a React ref on the <video> (as in-site/quality.js finds it),
       // capped at 720p as Kick caps it. It plays its cap; a test reads it (window.__ivs) or resets it, as a reload does.
       const player = '<!doctype html><title>player</title><body style="margin:0;background:#000"><video id="v" muted playsinline style="width:100%;height:100%"></video><script>'
@@ -106,15 +107,17 @@ async function launchApp(opts = {}) {
               const a = answer || { status: 404, body: { message: 'Not Found' } };
               return new Response(JSON.stringify(a.body), { status: a.status, headers: { 'content-type': 'application/json', ...cors } });
             });
-            if (/^https:\/\/(www\.)?(kick\.com|twitch\.tv|youtube\.com|rumble\.com)\//.test(u)) return page('<!doctype html><title>site</title>');
+            // (every site's own pages: an empty page, so no test reaches a real site)
+            if (new RegExp(hosts).test(u)) return page('<!doctype html><title>site</title>');
             return new Response('', { status: 404 });
           });
         } catch {}
       };
-      ['persist:kick', 'persist:twitch', 'persist:youtube', 'persist:rumble'].forEach(p => fake(session.fromPartition(p)));
+      partitions.forEach(p => fake(session.fromPartition(p)));
       eapp.on('session-created', fake);
       globalThis.__fake = fake;
-    });
+    }, { partitions: SmvSites.SITES.map(s => s.partition),
+      hosts: `^https://(www\\.)?(${SmvSites.SITES.flatMap(s => s.hosts).map(h => h.replace(/\./g, '\\.')).join('|')})/` });
     // Opening a channel asks its site whether it exists: here the answer is 'unknown' (which opens it) unless a test
     // sets globalThis.__exists[channel]. opts.realExists keeps the app's own check (with a stand-in site).
     if (!opts.realExists) await stubExists(app);

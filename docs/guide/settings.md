@@ -12,6 +12,7 @@ order: 27
 - Click the gear in the toolbar, or press Ctrl+, (Mac: ⌘,). It's also in the menu bar: on a Mac in the Stream Multiview menu, on Windows and Linux in File.
 - **General**: start new streams muted, snap windows while you drag, auto-pause hidden streams, and keyboard shortcuts on or off.
 - **Windows**: stream and chat windows' title bars: the channel's name on or off, and each button's place and whether it's always in the ⋯ menu, only when out of room, or never (one button, always next to ⋯). Drag the rows to order the buttons.
+- **Sites**: each site on or off. Kick, Twitch, YouTube and Rumble start on; the newer sites start off until you turn them on. A site that's off is gone from the app (its channels, chats, logins and settings), and its saved channels stay saved for when you turn it back on. At least one site stays on.
 - **Accounts**: logins, Import follows, "Forget my login" and "Watch signed in".
 - **Linked channels**: a streamer on several sites as one ([Linked channels](linked-channels.md)): the switch (off until you turn it on), then Tabs, Playing, Live & raids, Suggestions and Linked streamers.
 - **Connected apps**: link with Pear Drops (see below).
