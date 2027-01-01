@@ -24,6 +24,29 @@
 .ptab-add{flex:none;width:20px;height:20px;border:0;border-radius:5px;background:transparent;color:var(--muted);display:grid;place-items:center;cursor:pointer;padding:0}
 .ptab-add:hover{background:var(--line2);color:var(--text)}
 .ptab-add svg,.ptab-join svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.ptab.tab-ovf{display:none}
+/* +N: the tabs a narrow bar has no room for (window-bar.js), with their strongest mark */
+.ptab-more{position:relative;flex:none;display:block;margin-right:2px;   /* (the margin: room for its dot) */
+  height:20px;min-width:22px;padding:0 5px;border:0;border-radius:5px;background:var(--line);color:var(--text);
+  font:700 10.5px/20px system-ui;letter-spacing:.02em;cursor:pointer;font-variant-numeric:tabular-nums}
+.ptab-more:hover{background:var(--line2)}
+.ptab-more:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ptab-more.live::after{content:"";position:absolute;right:-2px;top:-2px;width:6px;height:6px;border-radius:50%;background:#ff4545;box-shadow:0 0 0 2px var(--panel2)}
+.ptab-more.new::after{content:"";position:absolute;right:-2px;top:-2px;width:7px;height:7px;border-radius:50%;background:var(--text);box-shadow:0 0 0 2px var(--panel2)}
+.ptab-more.at{box-shadow:0 0 0 2px #f5b041;animation:ptabAt 1.6s ease-in-out infinite}
+.ptab-more.at::after{content:"@";position:absolute;right:-6px;top:-4px;width:12px;height:12px;border-radius:50%;background:#f5b041;color:#1a1a1a;font:900 8px/12px system-ui;text-align:center;box-shadow:0 0 0 2px var(--panel2)}
+.ptab-more.spam{box-shadow:0 0 0 2px #ff5f5f}
+.ptab-more.gone{box-shadow:0 0 0 2px #f5b041}
+.ptab-more.spam::after,.ptab-more.gone::after{content:"!";position:absolute;right:-6px;top:-4px;width:12px;height:12px;border-radius:50%;background:#ff5f5f;color:#fff;font:900 8px/12px system-ui;text-align:center;box-shadow:0 0 0 2px var(--panel2)}
+.ptab-more.gone::after{background:#f5b041;color:#1a1a1a}
+@media (prefers-reduced-motion: reduce){ .ptab-more.at{animation:none} }
+.tab-menu .tm-site.live .tm-ico{position:relative}
+.tab-menu .tm-site.live .tm-ico::after{content:"";position:absolute;right:-3px;top:-3px;width:6px;height:6px;border-radius:50%;background:#ff4545;box-shadow:0 0 0 2px var(--panel)}
+.tab-menu button:disabled{cursor:default;color:var(--muted)}
+.tab-menu button:disabled:hover{background:transparent}
+.tab-menu button:disabled .tm-ico{opacity:.5}
+.tab-menu .tm-mark{font-weight:700}
+.tab-menu .tm-at{color:#f5b041}.tab-menu .tm-spam{color:#ff5f5f}.tab-menu .tm-gone{color:#f5b041}
 .ptab-join{flex:none;display:flex;align-items:center;gap:5px;height:22px;padding:0 8px;border:0;border-radius:6px;background:var(--line);color:var(--text);font-size:11.5px;font-weight:600;cursor:pointer}
 .ptab-join:hover{background:var(--line2)}
 .ptab-join i{display:grid}

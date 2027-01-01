@@ -15,7 +15,8 @@ import { tabChannels } from './frames.js';
 /* ---------- title bars fit any window size ----------
    When a window's title bar is too narrow for everything, it first drops the volume %, then narrows the volume
    slider, then moves buttons into its ⋯ menu, and only then lets the title shrink. Then it tightens its gaps and
-   buttons, and last its site tabs scroll sideways (the one you watch kept in sight). Close, mute, ⋯ and the button that's Never in ⋯ always stay on the bar. Re-fits when the window resizes or a button shows or hides.
+   buttons, then folds the site tabs it has no room for into a +N (the one you watch, and ALL, stay), and last
+   its site tabs scroll sideways (the one you watch kept in sight). Close, mute, ⋯ and the button that's Never in ⋯ always stay on the bar. Re-fits when the window resizes or a button shows or hides.
    Settings › Windows says which buttons are always in the ⋯ menu, and the order: out of room, the leftmost go
    first. Until you change it there, the least-used go first (BAR_ORDER). */
 const BAR_LEVELS = ['b1', 'b2'];
@@ -27,6 +28,7 @@ function fitBar(bar){
   // start from everything showing, with the name keeping a few letters
   bar.classList.remove(...BAR_LEVELS, 'b3', 'b4', 'b5', 'b6');
   bar.querySelectorAll('.btns .ovf').forEach(b => b.classList.remove('ovf'));
+  unfoldTabs(bar);
   const cfg = barButtons();
   if (more){
     for (const a of [...cfg.always, 'link', 'shout']){ const b = bar.querySelector(`.btns [data-a=${a}]`); if (b) b.classList.add('ovf'); }   // (Channel settings… and Shout out recent chatters only in ⋯)
@@ -47,9 +49,41 @@ function fitBar(bar){
   if (!fits()){ bar.classList.add('b3'); name.style.minWidth = ''; }
   if (!fits()) bar.classList.add('b4');
   if (!fits()) bar.classList.add('b5');
+  if (!fits()) foldTabs(bar, fits);
   if (bar.scrollWidth > bar.clientWidth) bar.classList.add('b6');   // (not a pixel over: it would come off close)
   fadeTabs(bar.querySelector('.ptabs'), true);
   bar.fitObs?.takeRecords();                               // ignore our own changes
+}
+// +N: the site tabs with no room, offline ones first, then new messages, then live, and those with a mark (@ you,
+// likely spam) last, each from the right; the +N shows their marks (the strongest) and names them (live first).
+// Not the one you watch, nor ALL.
+const MORE_MARKS = ['spam', 'at', 'gone', 'new', 'live'];
+// folded tabs in the bar's order, the live ones first (+N's tip and its menu)
+const liveFirst = tabs => [...tabs.filter(b => b.classList.contains('live')), ...tabs.filter(b => !b.classList.contains('live'))];
+function unfoldTabs(bar){
+  bar.querySelectorAll('.ptab.tab-ovf').forEach(b => b.classList.remove('tab-ovf'));
+  bar.querySelector('.ptab-more')?.remove();
+}
+function foldTabs(bar, fits){
+  const sitesTabs = bar.querySelectorAll('.ptab[data-ch]'); if (sitesTabs.length < 2) return;
+  // (after the site tabs; frames.js opens its menu)
+  const more = element('button', { class: 'ptab-more', type: 'button', 'aria-haspopup': 'menu', dataset: { cmd: 'win.tabMore' } });
+  sitesTabs[sitesTabs.length - 1].after(more);
+  const has = (b, ...ks) => ks.some(k => b.classList.contains(k));
+  const keep = b => has(b, 'spam', 'at', 'gone') ? 3 : has(b, 'live') ? 2 : has(b, 'new') ? 1 : 0;
+  const can = [...bar.querySelectorAll('.ptab[data-ch]:not(.on):not(.solo)')].reverse();
+  const order = can.map((b, i) => ({ b, i })).sort((x, y) => keep(x.b) - keep(y.b) || x.i - y.i).map(x => x.b), folded = [];
+  for (const b of order){
+    b.classList.add('tab-ovf'); folded.push(b);
+    more.textContent = '+' + folded.length;
+    if (folded.length > 1 && fits()) break;               // (+1 is no narrower than the tab it folds)
+  }
+  if (!folded.length){ unfoldTabs(bar); return; }
+  const mark = MORE_MARKS.find(k => folded.some(b => b.classList.contains(k)));
+  if (mark) more.classList.add(mark);
+  const names = liveFirst(folded.reverse()).map(b => b.getAttribute('aria-label'));
+  more.title = `${folded.length} more: ${names.join(', ')}`;
+  more.setAttribute('aria-label', `${folded.length} more sites`);
 }
 // Site tabs that scroll (b6): the one you watch in sight, and a fade on the side that has more
 function fadeTabs(box, toOn){
@@ -176,4 +210,4 @@ function init(){
   store.watch('unread', syncBarCounts);
 }
 
-export { init, openBarMenu, watchBar };
+export { init, liveFirst, openBarMenu, watchBar };
