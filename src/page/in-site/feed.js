@@ -11,7 +11,7 @@
    brings, counted, with one of each now and then (at most once a minute a kind), every 10 seconds:
    "__kmv:samples {"s":"kick","k":{"<kind>":{"n":3,"xs":["<one of them>"]}}}" (chat/event-samples.js). A rare kind's first
    3 are all kept, and so is one with a status (or moderation_action) not sampled yet: an AutoMod hold's PENDING, then
-   its ALLOWED (up to 3 a kind a batch). site: the chat's site's id; tap: its part ({ F, push, sample } -> heard(text)
+   its ALLOWED (up to 3 a kind a batch). site: the chat's site's id; tap: its part ({ F, push, sample } -> heard(text, event's name, its url)
    for each websocket text, or null), or null. */
 function feedAgent(site, tap){
   if (window.__kmvFeed) return true;
@@ -43,7 +43,7 @@ function feedAgent(site, tap){
     const v = d.get.call(this);
     // (a site whose chat comes over an EventSource, Rumble's: its tap's heard says so, heard.events)
     const from = this.target instanceof WebSocket || (heard && heard.events && typeof EventSource !== 'undefined' && this.target instanceof EventSource);
-    try { if ((F.on || F.samp) && !seen.has(this) && from){ seen.add(this); if (heard && typeof v === 'string') heard(v); if (typeof v === 'string'){ F.recent.push({ t: Date.now(), v: v.slice(0, 4000) }); if (F.recent.length > 60) F.recent.shift(); } } } catch (e) {}
+    try { if ((F.on || F.samp) && !seen.has(this) && from){ seen.add(this); if (heard && typeof v === 'string') heard(v, this.type, this.target && this.target.url); if (typeof v === 'string'){ F.recent.push({ t: Date.now(), v: v.slice(0, 4000) }); if (F.recent.length > 60) F.recent.shift(); } } } catch (e) {}
     return v;
   } });
   return true;
@@ -108,7 +108,7 @@ async function modesAgent(site, modes, nameAs, wait = 8000){
 // one's text (it changes when a message comes: compared on this computer only). With html: the newest line's HTML for a
 // report, its words replaced and only its structure's attributes kept (class, id, role, data-a-target, data-index).
 function lineProbe(html){
-  const rows = document.querySelectorAll('.chat-line__message, [data-index], yt-live-chat-text-message-renderer, li[data-message-id]');
+  const rows = document.querySelectorAll('.chat-line__message, [data-index], yt-live-chat-text-message-renderer, li[data-message-id], [data-chat-row]');
   const last = rows[rows.length - 1];
   const out = { n: rows.length, last: last ? last.innerText.replace(/\s+/g, ' ').slice(0, 200) : '', id: '' };
   // its message's id (as messageHtml finds it): a line drawn late, of a message already read, is no sign of trouble
@@ -120,7 +120,7 @@ function lineProbe(html){
     if (out.id) break;
   }
   if (html && last){
-    const c = last.cloneNode(true), keep = /^(class|id|role|data-a-target|data-index|data-testid)$/;
+    const c = last.cloneNode(true), keep = /^(class|id|role|data-a-target|data-index|data-testid|data-chat-row)$/;
     const walk = document.createTreeWalker(c, NodeFilter.SHOW_TEXT);
     for (let t = walk.nextNode(); t; t = walk.nextNode()) t.nodeValue = t.nodeValue.replace(/[^\s]+/g, 'word');
     [c, ...c.querySelectorAll('*')].forEach(e => [...e.attributes].forEach(at => { if (!keep.test(at.name)) e.removeAttribute(at.name); }));
@@ -133,7 +133,7 @@ function lineProbe(html){
 // props, message.id; YouTube as the line's own id): its HTML (Copy message HTML), or with why, how the mention and spam
 // alerts read it (Why didn't this alert?: in-site/mentions.js explain)
 function messageHtml(id, why){
-  const rows = document.querySelectorAll('.chat-line__message, .chat-line__status, [class*="user-notice-line"], [data-index], yt-live-chat-text-message-renderer, yt-live-chat-paid-message-renderer, yt-live-chat-membership-item-renderer, li[data-message-id]');
+  const rows = document.querySelectorAll('.chat-line__message, .chat-line__status, [class*="user-notice-line"], [data-index], yt-live-chat-text-message-renderer, yt-live-chat-paid-message-renderer, yt-live-chat-membership-item-renderer, li[data-message-id], [data-chat-row]');
   const idOf = el => {
     if (el.id && el.id === id) return id;
     if (el.dataset && el.dataset.messageId) return el.dataset.messageId;
@@ -152,7 +152,7 @@ function messageHtml(id, why){
 // in the page on its own). Only the name, each site's in turn: never another button on the line (a moderator's icons
 // come before the name, and Twitch's ban icon bans at once). -> whether it did
 function profileAgent(id){
-  const rows = document.querySelectorAll('.chat-line__message, [data-index], yt-live-chat-text-message-renderer');
+  const rows = document.querySelectorAll('.chat-line__message, [data-index], yt-live-chat-text-message-renderer, [data-chat-row]');
   const idOf = el => {
     if (el.id && el.id === id) return id;
     for (const node of [el, el.querySelector('.group, [class~="group/message"]')].filter(Boolean)){

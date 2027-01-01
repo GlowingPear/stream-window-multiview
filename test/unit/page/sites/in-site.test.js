@@ -30,10 +30,11 @@ test('every site has the same slots for its parts; each part runs on its own as 
   }
   assert.deepEqual(Object.values(PLATFORMS).map(p => [p.id, !!p.inSite.tap, !!p.inSite.pins, !!p.inSite.shown, !!p.inSite.badges, !!p.inSite.modes]),
     [['kick', true, true, true, true, true], ['twitch', true, true, true, true, true], ['youtube', true, true, true, false, true],
-      ['rumble', true, false, true, false, false]], 'YouTube\'s and Rumble\'s badges come with their pictures; Rumble\'s pin comes as its chat opens');
+      ['rumble', true, false, true, false, false], ['velora', true, false, true, false, false], ['antislave', true, true, true, false, false], ['beam', true, true, true, false, true]],
+    'YouTube\'s, Rumble\'s and the newer sites\' badges come with their pictures or messages; Rumble\'s pin comes as its chat opens; Velora has no pin to read');
   assert.deepEqual(Object.values(PLATFORMS).map(p => ['icons', 'look', 'room', 'hypeTrain', 'channels', 'commands', 'reply', 'replyAt', 'replyPress', 'heldCard', 'signedOut'].filter(k => p.inSite[k])),
-    [['icons', 'reply'], ['room', 'hypeTrain', 'channels', 'commands', 'replyAt', 'replyPress', 'heldCard'], ['look', 'heldCard', 'signedOut'], ['signedOut']],
-    'only YouTube\'s and Rumble\'s chat pages show you signed out (Kick\'s and Twitch\'s look the same: those sites are asked)');
+    [['icons', 'reply'], ['room', 'hypeTrain', 'channels', 'commands', 'replyAt', 'replyPress', 'heldCard'], ['look', 'heldCard', 'signedOut'], ['signedOut'], ['signedOut'], ['signedOut'], ['signedOut']],
+    'only YouTube\'s, Rumble\'s and the newer sites\' chat pages show you signed out (Kick\'s and Twitch\'s look the same: those sites are asked)');
 });
 
 test('a site\'s parts slot fits what it says it can do (chat flags, replies, held messages, its own commands)', () => {
@@ -70,7 +71,8 @@ test('shoutouts\' look for the script in a chat page: the site\'s page part with
 test('the sites\' emotes: their pictures\' hosts for the mention and new-emote readers (YouTube\'s aren\'t read there), and the card\'s look and finder for each', () => {
   assert.deepEqual(m.emoteHosts(), [{ host: 'files\\.kick\\.com', path: '^/emotes/' }, { host: 'static-cdn\\.jtvnw\\.net', path: null }]);
   const sites = m.emoteSites();
-  assert.deepEqual(sites.map(s => [s.name, s.look]), [['Kick', ['#53fc18', '#0a0c0d', 'Kick emote']], ['Twitch', ['#8a4fff', '#fff', 'Twitch emote']], ['YouTube', ['#ff3d3d', '#fff', 'YouTube emoji']], ['Rumble', ['#85c742', '#061726', 'Rumble emote']]]);
+  assert.deepEqual(sites.map(s => [s.name, s.look]), [['Kick', ['#53fc18', '#0a0c0d', 'Kick emote']], ['Twitch', ['#8a4fff', '#fff', 'Twitch emote']], ['YouTube', ['#ff3d3d', '#fff', 'YouTube emoji']], ['Rumble', ['#85c742', '#061726', 'Rumble emote']],
+    ['Velora', ['#e2af00', '#1a1204', 'Velora emote']], ['Antislave', ['#e8112d', '#ffffff', 'Antislave emote']], ['Beam', ['#0196dc', '#0b1f33', 'Beam emote']]]);
   const img = { closest: () => null }, find = (i, url) => sites.map(s => s.find(img, new URL(url), 'pogg')).findIndex(Boolean) === i;
   const [kick, twitch] = sites;
   assert.deepEqual(kick.find(img, new URL('https://files.kick.com/emotes/123/fullsize'), 'x'), { big: 'https://files.kick.com/emotes/123/fullsize' });

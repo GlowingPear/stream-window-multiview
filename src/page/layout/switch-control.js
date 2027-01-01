@@ -15,7 +15,7 @@ import { fsMute, isFocusView, removeChannel, renderSwitcher, setSideCols, swapSt
 import { refreshFromSwitcher } from './undo.js';
 import { save } from '../persistence.js';
 import { nameOf } from '../platforms/linked.js';
-import { PLAT_NAME, chLabel, platOf, streamSrc, trimPlayerPage, ytVidOf } from '../platforms/platforms.js';
+import { PLAT_NAME, chLabel, platOf, sites, streamSrc, trimPlayerPage, ytVidOf } from '../platforms/platforms.js';
 import { commands } from '../shared/commands.js';
 import { DESKTOP } from '../shared/env.js';
 import { flash } from '../shared/flash.js';
@@ -23,7 +23,6 @@ import { icon } from '../shared/icons.js';
 import { fromApp } from '../shared/incoming.js';
 import { settings } from '../shared/settings.js';
 import { store } from '../shared/store.js';
-import { youtube } from '../sites/youtube/site.js';
 import { frameOf } from '../windows/frames.js';
 import { pauseWhy } from '../windows/pause-state.js';
 import { isPaused, miniPaused, togglePause } from '../windows/pause.js';
@@ -125,7 +124,7 @@ function pushSwitcherState(force){
     files: [...document.querySelectorAll('link[rel=stylesheet]')].map(l => l.getAttribute('href')),
     text: [...document.querySelectorAll('style')].map(x => x.textContent).join('\n')
   };
-  window.kmv.sendSwitcherState({ ...core, css: swCss, icons: icon, scripts: { vol: VOL_JS, ytcss: youtube.playerCss, ytfit: youtube.playerFitJs } });
+  window.kmv.sendSwitcherState({ ...core, css: swCss, icons: icon, scripts: { vol: VOL_JS, trims: sites().filter(p => p.playerCss).map(p => ({ hosts: p.hosts, css: p.playerCss, fit: p.playerFitJs })) } });   // (the sites whose stream is their page, trimmed to its player)
 }
 let miniClip;
 let fsScrolledAt = 0;

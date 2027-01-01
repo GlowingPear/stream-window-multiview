@@ -2,13 +2,15 @@ let VOL_JS;
 
 // What this part does as the page starts (app.js runs each part's init(), in the order it lists).
 function init(){
-  // Runs inside each stream's player page: lets the title-bar slider drive the real player (YouTube's, or the <video>).
+  // Runs inside each stream's player page: lets the title-bar slider drive the real player (YouTube's, the <video>, or
+  // a <moq-watch> player: a MoQ stream drawn on a canvas, with the same muted / volume / paused as a <video>).
   VOL_JS = `(function(){
     if (window.__kmv) return true;
     // The app's volume / mute / pause for this stream is the truth. Kick's players share a saved
     // volume between them, so a change in one can leak into the others; anything that changes
     // here without you touching THIS player is put back.
-    const st = { v: null, m: null, p: false }, seen = new WeakSet();
+    const st = { v: null, m: null, p: false }, seen = new WeakSet(), PLAYERS = 'video, moq-watch';
+    const stop = v => { if (typeof v.pause === 'function') v.pause(); else v.paused = true; };
     let lastUser = 0, lastSync = 0, notYou = 0, undos = [];
     ['pointerdown', 'keydown', 'wheel', 'touchstart'].forEach(t => window.addEventListener(t, () => { if (Date.now() > notYou) lastUser = Date.now(); }, true));
     // Don't let this player hear the other players' saved-volume updates at all.
@@ -37,7 +39,7 @@ function init(){
         if (st.m !== null && vid.muted !== st.m) vid.muted = st.m;
       }
       if (st.v !== null && st.m !== null) applied = true;
-      if (st.p && !vid.paused) vid.pause();
+      if (st.p && !vid.paused) stop(vid);
     } catch (e) {} };
     const now = vid => { const p = ytp(); return p ? ytNow(p) : { v: vid.volume, m: vid.muted }; };
     const guard = vid => {
@@ -46,22 +48,22 @@ function init(){
         if (userRecent()){ const n = now(vid); st.v = n.v; st.m = n.m; return; }   // you changed it in this player
         if (mayUndo()) apply(vid);                                           // something else did: undo
       });
-      vid.addEventListener('play', () => { if (userRecent()) st.p = false; else if (st.p && mayUndo()) vid.pause(); });
+      vid.addEventListener('play', () => { if (userRecent()) st.p = false; else if (st.p && mayUndo()) stop(vid); });
       vid.addEventListener('pause', () => { if (userRecent()) st.p = true; });
     };
-    setInterval(() => document.querySelectorAll('video').forEach(v => {
+    setInterval(() => document.querySelectorAll(PLAYERS).forEach(v => {
       if (!seen.has(v)) { seen.add(v); guard(v); apply(v); }
     }), 400);
     window.__kmv = {
-      set(v, m) { st.v = v; st.m = m; document.querySelectorAll('video').forEach(apply); },
+      set(v, m) { st.v = v; st.m = m; document.querySelectorAll(PLAYERS).forEach(apply); },
       get() {
-        const v = document.querySelector('video'); if (!v) return null;
+        const v = document.querySelector(PLAYERS); if (!v) return null;
         const n = now(v);
         if (userRecent()){ st.v = n.v; st.m = n.m; st.p = v.paused; }   // only adopt your own changes
         return { v: st.v ?? n.v, m: st.m ?? n.m, p: st.p };
       },
       applied() { return applied; },   // the app's volume / mute has reached a player (until then its sound stays off)
-      pause() { st.p = true; document.querySelectorAll('video').forEach(v => v.pause()); },
+      pause() { st.p = true; document.querySelectorAll(PLAYERS).forEach(stop); },
       notYou(ms) { notYou = Date.now() + ms; },   // the app is about to click in the player (Skip YouTube ads)
       thumb(w, h) {
         const v = [...document.querySelectorAll('video')].find(x => x.videoWidth);
@@ -76,7 +78,8 @@ function init(){
       },
       play() {
         st.p = false;
-        document.querySelectorAll('video').forEach(v => {
+        document.querySelectorAll(PLAYERS).forEach(v => {
+          if (typeof v.play !== 'function'){ v.paused = false; return; }   // (a <moq-watch>: always at the live edge)
           // catch up to the newest part it has loaded: a live player's seekable end can be far past it (Twitch's is 2^30 s) and seeking there stalls it
           try { const b = v.buffered; if (b && b.length){ const end = b.end(b.length - 1); if (end - v.currentTime > 8) v.currentTime = end - 2; } } catch (e) {}
           const pr = v.play(); if (pr && pr.catch) pr.catch(() => {});

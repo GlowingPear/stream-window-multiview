@@ -117,6 +117,10 @@ function botsChanged(){
   feeds.forEach(f => f.msgs.forEach(m => { if (m.kind !== 'message') return; const b = isBot(m); if (b !== !!m.bot){ m.bot = b; any = true; } }));
   if (any) redrawAll();
 }
+// A line one chat relays from the streamer's chat on another site (Beam's and Antislave's carry the streamer's Kick
+// and Twitch chat): left out when ALL reads that site's chat itself, which has its real id, badges and mod actions
+const relayedHere = (w, m) => { const from = (m.kind === 'message' || m.kind === 'event') && (m.relaySite || m.relay);
+  return !!from && from !== m.site && !!PLATFORMS[from] && tabChannels(w).some(c => platOf(c) === from); };
 // shown: the messages the chat already showed as ALL started reading it (shownAgent): put in among the others by time
 function ingest(w, json, quiet = false, shown = false){
   const s = ownerOf(w.channel); if (!s) return;
@@ -124,6 +128,7 @@ function ingest(w, json, quiet = false, shown = false){
   const f = feedOf(s), view = viewFor(s); let added = 0;
   (Array.isArray(batch && batch.raw) ? batch.raw : []).forEach(raw => { const got = feedParse.parseFeed({ s: batch.s, raw: [raw] }); if (!shown && (got.length || !feedParse.leftOut(batch.s, raw))) noteRaw(w.channel, typeof raw === 'string' ? raw : JSON.stringify(raw), got.length > 0, got.map(m => m.id)); got.forEach(m => {
     if (shown && m.kind !== 'message' && m.kind !== 'event') return;
+    if (relayedHere(w, m)) return;   // (the streamer's chat on another site, relayed, when ALL reads that chat itself)
     if (devOn) m.raw = raw;   // (Developer tools: the line's Copy message data)
     if (!quiet) flaggedFrom(w, m);   // (Settings › Flagged)
     const out = soHeard(w.channel, m);   // (a ban or timeout: no shoutouts for them, chat/shoutout.js)
