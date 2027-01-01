@@ -172,6 +172,12 @@ test('the adapter: its login page, signed in by its login cookie, who you are (y
   assert.equal(await a.loginWorks(), null);
   const uuid = beamWith({ '/auth/user': answer({ json: { userId: '1' } }), '/api/main/api/v1/channel': answer({ json: { slug: UUID } }) }, { cookies: [LOGIN] });
   assert.equal(await uuid.a.account(), true, 'a channel without a name: signed in, no name');
+  const named = beamWith({ '/auth/user': answer({ json: { userId: '1' } }), '/api/main/api/v1/channel': answer({ json: { slug: UUID, name: 'Pip_TheOwl' } }) }, { cookies: [LOGIN] });
+  assert.equal(await named.a.account(), 'Pip_TheOwl', 'an address that\'s a long id: the name it shows');
+  for (const name of [UUID, 'two words', '<b>x</b>', 'x'.repeat(41)]) {
+    const odd = beamWith({ '/auth/user': answer({ json: { userId: '1' } }), '/api/main/api/v1/channel': answer({ json: { slug: UUID, name } }) }, { cookies: [LOGIN] });
+    assert.equal(await odd.a.account(), true, `not a name: ${name}`);
+  }
   const broken = beamWith({ '/auth/user': answer({ json: { userId: '1' } }), '/api/main/api/v1/channel': new Error('offline') }, { cookies: [LOGIN] });
   assert.equal(await broken.a.account(), true);
   assert.equal(await beamWith({}, { cookies: [{ ...LOGIN, httpOnly: false }] }).a.account(), false, 'signed out');

@@ -204,7 +204,8 @@ function create(ctx) {
       return r.ok ? whoFrom(await r.json()) : null;
     } catch { return null; }
   }
-  // Your name: your own channel's (its address's name), from Beam with your login; signed in but unread: true
+  // Your name: your own channel's (its address's name, else, an address that's a long id, the name it shows), from
+  // Beam with your login; signed in but unread: true
   async function account() {
     if (!(await signedIn())) return false;
     const w = await who();
@@ -213,6 +214,8 @@ function create(ctx) {
       const c = await json(await mine(`${API}/channel`));
       const ch = c && idOfSlug(c.slug);
       if (ch && !ch.startsWith('bm:g:') && !UUID.test(ch.slice(3))) return ch.slice(3);
+      const name = str(c && c.name).trim();
+      if (/^[\w.-]{1,40}$/.test(name) && !UUID.test(name)) return name;
     } catch {}
     return true;
   }
