@@ -31,7 +31,7 @@ function renderAddRow(){
   $('#spAddName').textContent = t.name;
   // a site that's switched off: "Add “name” from Velora, which is off", and its Turn on in place of Open
   const off = !!t.plat && !siteOn(t.plat), turn = $('#spTurnOn');
-  turn.hidden = !off; $('#spOpen').hidden = off;
+  turn.hidden = !off; $('#spOpen').hidden = off; row.classList.toggle('sp-off', off);
   if (off){
     $('#spAddWhat').hidden = false; $('#spFrom').hidden = false; $('#spPlat').hidden = true; $('#spOpenSave').hidden = true;
     $('#spFrom').textContent = ` from ${PLAT_NAME[t.plat]}, which is off`;
