@@ -23,7 +23,7 @@ function page(pathname, answers = {}) {
 }
 const msg = (id, o = {}) => ({ type: 'message', id, roomId: ROOM, senderType: 'beam', senderId: '6', senderMeta: { displayName: 'Pip', badges: [] }, content: { ops: [{ insert: 'hi' }] }, createdAtMs: +id, ...o });
 
-test('its tap: each event by its connection\'s name, or told by its data\'s shape; every kind counted; housekeeping not passed on', () => {
+test('its tap: each event by its connection\'s name, or told by its data\'s shape; every kind counted; housekeeping and relayed lines not passed on', () => {
   const pushed = [], samples = [];
   const heard = beamTap({ F: { on: true }, push: x => pushed.push(x), sample: k => samples.push(k) });
   assert.equal(heard.events, true, 'it hears an EventSource');
@@ -41,7 +41,7 @@ test('its tap: each event by its connection\'s name, or told by its data\'s shap
   heard('not json', 'messages', stream);
   heard('"text"', 'messages', stream);
   assert.deepEqual(samples, ['messages:beam', 'messages:relay', 'messages:whisper', 'events:follow', 'moderation:ban', 'polls:poll_start', 'dynamic_pins:dynamic_unpin', 'presence', 'settings']);
-  assert.deepEqual(pushed.map(x => x.t + ':' + (x.d.id || x.d.type || '')), ['messages:1', 'messages:2', 'events:e', 'moderation:ban', 'dynamic_pins:dynamic_unpin', 'settings:']);
+  assert.deepEqual(pushed.map(x => x.t + ':' + (x.d.id || x.d.type || '')), ['messages:1', 'events:e', 'moderation:ban', 'dynamic_pins:dynamic_unpin', 'settings:']);
 });
 
 test('its tap without the event\'s name (as feedAgent hands over only the text): the kind from the data\'s shape', () => {

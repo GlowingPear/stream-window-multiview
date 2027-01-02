@@ -4,11 +4,10 @@ import { badgeKinds } from '../../chat/feed-badges.js';
    Its chat page hears the chat over an EventSource (/api/chat/api/v1/rooms/<room>/stream), each event a JSON text
    under a name of its own (messages, deletions, moderation, events, …). Its tap passes each on as { t: <its name>, d:
    <its data> }, and the messages its chat already shows (its history) as { t: 'shown', d: <a history item> }.
-   Beam's chat is a "unichat": a streamer who streams to several sites at once gets their other chats' messages here
-   too, each marked with where it came from (senderType: 'beam' for its own, else 'twitch', 'kick', 'youtube', …). Those
-   are kept, with relay (where from) and relaySite (the app's site for it, when the app has one), so ALL can leave out
-   the ones it already reads from that site's own chat. Nothing here touches the page (the unit tests load it on its own,
-   after setting globalThis.SmvSites). */
+   Beam's chat is a "unichat": a streamer who streams to several sites at once gets their other chats' messages (and news)
+   here too, each marked with where it came from (senderType, eventSource: 'beam' for its own, else 'twitch', 'kick',
+   'velora', …). ALL reads only Beam's own: the rest are the other sites' chats, which ALL reads (or not) from those
+   sites themselves. Nothing here touches the page (the unit tests load it on its own, after setting globalThis.SmvSites). */
 
 // A message's words: Beam keeps them as a Quill document ({ ops: [{ insert }] }), each insert its text, or an emote or
 // sticker ({ type, name, url }), or a mention ({ type: 'mention', name })
@@ -32,20 +31,18 @@ const loginOf = (type, meta) => {
   const own = type === 'beam' && /^\/([A-Za-z0-9_-]{1,64})$/.exec(meta.profileUrl || '');
   return (own ? own[1] : String(meta.displayName || '').replace(/^@/, '')).toLowerCase();
 };
-// Where a message came from: '' for Beam's own, else the site it was relayed from; and the app's own site for it
-const relayOf = type => (!type || type === 'beam' ? '' : String(type));
-const relaySiteOf = type => { const r = relayOf(type); return r && typeof SmvSites !== 'undefined' && SmvSites.IDS.includes(r) ? r : ''; };
+// Said on Beam itself (not relayed from the streamer's chat on another site)
+const ownOf = type => !type || type === 'beam';
 
 function beamMsg(d){
-  if (!d || typeof d !== 'object' || !d.id || d.whisper) return null;   // (a whisper is a private message, not the chat's)
-  const meta = d.senderMeta || {}, type = String(d.senderType || 'beam'), sender = String(meta.displayName || '');
+  // (a whisper is a private message, not the chat's; a relayed line is another site's chat)
+  if (!d || typeof d !== 'object' || !d.id || d.whisper || !ownOf(d.senderType)) return null;
+  const meta = d.senderMeta || {}, type = 'beam', sender = String(meta.displayName || '');
   const badges = badgeKinds((Array.isArray(meta.badges) ? meta.badges : []).map(b => b && b.type).filter(Boolean));
-  const relay = relayOf(type), relaySite = relaySiteOf(type);
   const rp = d.replyToPreview;
   return { site: 'beam', kind: 'message', id: String(d.id), t: +d.createdAtMs || Date.now(), sender, login: loginOf(type, meta),
     color: /^#[0-9a-f]{6}$/i.test(meta.color || '') ? meta.color : '', userId: d.senderId ? `${type}:${d.senderId}` : '', badges,
     parts: beamParts(d.content),
-    ...(relay ? { relay, ...(relaySite ? { relaySite } : {}) } : {}),
     ...(d.replyToId && rp && typeof rp === 'object' ? { reply: { id: String(d.replyToId), sender: String((rp.senderMeta && rp.senderMeta.displayName) || rp.displayName || ''),
       login: rp.senderMeta ? loginOf(String(rp.senderType || 'beam'), rp.senderMeta) : '', body: String(rp.text || beamParts(rp.content).map(p => p.text || p.name).join('')) } } : {}),
     ...(meta.isBot ? { bot: true } : {}) };
@@ -56,7 +53,7 @@ function beamMsg(d){
 const n = v => Number(v || 0).toLocaleString('en-US');
 const plural = (v, one, many) => `${n(v)} ${+v === 1 ? one : many}`;
 function beamEvent(e){
-  if (!e || typeof e !== 'object' || !e.id || !e.eventType) return null;
+  if (!e || typeof e !== 'object' || !e.id || !e.eventType || !ownOf(e.eventSource)) return null;   // (news from another site's: left out)
   const md = e.metadata || {}, a = e.actorMeta || {}, who = String(a.displayName || (md.from && md.from.name) || 'Someone');
   const ev = (summary, extra = {}) => ({ site: 'beam', kind: 'event', event: e.eventType, id: String(e.id), t: +e.createdAtMs || Date.now(), sender: who,
     login: loginOf('beam', a), color: '', userId: e.actorId ? 'beam:' + e.actorId : '', badges: [], parts: [], summary, text: summary.map(x => x.text || x.strong).join(''), ...extra });
@@ -140,7 +137,7 @@ function parseBeam(r){
 // names, with what each one is after a ':' (messages:beam, messages:relay, events:follow, moderation:ban)
 const beamFeed = {
   parse: parseBeam,
-  known: { 'messages:beam': 'a message', 'messages:relay': 'a message from the streamer’s chat on another site (Beam relays them)',
+  known: { 'messages:beam': 'a message',
     deletions: 'a message deleted', bulk_deletion: 'all of someone’s messages taken down', clear: 'the chat cleared',
     'moderation:ban': 'a ban (their messages go)', 'moderation:mute': 'a timeout (their messages go)', settings: 'the chat’s modes (above the box)', room_settings: 'the chat’s modes (told by their shape)',
     'events:follow': 'a follow', 'events:subscribe': 'a sub', 'events:gift_subscription': 'gifted subs', 'events:ember_tip': 'embers sent',
@@ -150,11 +147,11 @@ const beamFeed = {
   ignored: { init: 'the connection opening', presence: 'who’s in the chat', standing: 'your own standing in the chat', cosmetics: 'name colours and looks (its own)',
     'events:started_watching': 'someone starting to watch', 'events:stopped_watching': 'someone stopping watching', 'moderation:unban': 'a ban lifted (nothing to show)',
     held_outcome: 'your own held message let through or not', app_delivery_failed: 'your own message not delivered to an app',
-    'messages:whisper': 'a whisper (a private message)', keepalive: 'the connection’s own', reconnect: 'the connection’s own' },
+    'messages:whisper': 'a whisper (a private message)', 'messages:relay': 'a message from the streamer’s chat on another site (Beam relays them; ALL reads only Beam’s own)', keepalive: 'the connection’s own', reconnect: 'the connection’s own' },
   // (its moderation's other kinds, VIPs added or taken, and its polls: Beam's own panels)
   ignoredMore: kind => (/^moderation:/.test(kind) ? 'a moderator change (VIPs and the like)' : /^polls(:|$)/.test(kind) ? 'a poll (Beam’s own panel)' : ''),
   kindOf: null,
-  beamParts, beamMsg, beamEvent, beamHeld, beamRoomModes, relaySiteOf
+  beamParts, beamMsg, beamEvent, beamHeld, beamRoomModes
 };
 
 export { beamFeed };

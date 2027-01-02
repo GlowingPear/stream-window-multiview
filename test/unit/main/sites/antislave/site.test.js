@@ -222,6 +222,26 @@ test('signed out, and can\'t tell (no page, no answer, no window)', async () => 
   assert.equal(await thrown.a.signedIn(), false, 'no window to be had');
 });
 
+test('its login window: read from the page in it (and then read afresh); its home page\'s "Log In" pressed once it\'s there', async () => {
+  const { a, made } = signedInWith([null, null]);
+  assert.equal(await a.signedIn(), false, 'opened signed out (kept for a moment)');
+  const page = v => ({ executeJavaScript: async js => { assert.match(js, /localStorage\.getItem\("sb-api-auth-token"\)/); if (v instanceof Error) throw v; return v; } });
+  assert.equal(await a.signedInIn(page(null)), false);
+  assert.equal(await a.signedInIn(page(new Error('gone'))), false, 'no answer: not yet');
+  assert.equal(await a.signedInIn(page('not json')), false);
+  assert.equal(made.length, 1, 'no window of its own for that');
+  assert.equal(await a.signedInIn(page(STORED())), true);
+  await a.signedIn();
+  assert.equal(made.length, 2, 'signed in there: what was kept is read again');
+  // loginStart, run in a page with (and without) its button
+  const run = (btn, steps) => { const clicks = []; let tickFn = null; const doc = { querySelector: () => (btn ? { click: () => clicks.push(1) } : null) };
+    new Function('document', 'setInterval', 'clearInterval', a.loginStart)(doc, fn => { tickFn = fn; return 1; }, () => { tickFn = null; });
+    for (let i = 0; i < steps && tickFn; i++) tickFn();
+    return { clicks: clicks.length, stopped: !tickFn }; };
+  assert.deepEqual(run(true, 5), { clicks: 1, stopped: true }, 'pressed once');
+  assert.deepEqual(run(false, 100), { clicks: 0, stopped: true }, 'never there: it gives up');
+});
+
 test('an access token that has run out: its own page renews it as it loads; its login gone there: signed out', async () => {
   const old = STORED({ expires_at: Math.floor(Date.now() / 1000) - 10 });
   const renewed = signedInWith([old, old, STORED({ access_token: 'new' })], { 'auth/v1/user': answer({ json: { id: 'u-1' } }) });

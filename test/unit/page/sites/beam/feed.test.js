@@ -37,17 +37,19 @@ test('a message: its sender (by their address\'s name), their badges, its emotes
   assert.equal(parse({ t: 'messages', d: null }), null);
 });
 
-test('a message relayed from the streamer\'s chat on another site: kept, saying where from (and the app\'s site for it)', async () => {
-  const { parse, relaySiteOf } = await load();
-  const k = parse({ t: 'messages', d: msg({ senderType: 'kick', senderId: '2944451', senderMeta: { displayName: 'Nightowl', profileUrl: 'https://kick.com/nightowl', badges: [{ type: 'verified' }] } }) });
-  assert.deepEqual([k.relay, k.relaySite, k.login, k.userId, k.badges], ['kick', 'kick', 'nightowl', 'kick:2944451', ['verified']]);
-  const y = parse({ t: 'messages', d: msg({ senderType: 'youtube', senderMeta: { displayName: '@NightOwl', badges: [] } }) });
-  assert.deepEqual([y.relay, y.relaySite, y.login], ['youtube', 'youtube', 'nightowl']);
-  const v = parse({ t: 'messages', d: msg({ senderType: 'vpzone', senderMeta: { displayName: 'Pip', badges: [] } }) });
-  assert.deepEqual([v.relay, 'relaySite' in v], ['vpzone', false], 'a site the app hasn\'t got');
-  assert.equal('relay' in parse({ t: 'messages', d: msg() }), false, 'Beam\'s own');
-  const had = globalThis.SmvSites; delete globalThis.SmvSites;
-  try { assert.equal(relaySiteOf('kick'), '', 'without the list of sites: none'); } finally { globalThis.SmvSites = had; }
+test('a message or news relayed from the streamer\'s chat on another site: left out (ALL reads only Beam\'s own)', async () => {
+  const { parse } = await load();
+  ['kick', 'twitch', 'youtube', 'velora', 'vpzone'].forEach(senderType => {
+    assert.equal(parse({ t: 'messages', d: msg({ senderType, senderId: '2944451', senderMeta: { displayName: 'Nightowl', badges: [] } }) }), null, senderType);
+    assert.equal(parse({ t: 'shown', d: { ...msg({ senderType }), type: 'message' } }), null, senderType + ' in its history');
+    assert.equal(parse({ t: 'events', d: ev('follow', {}, { eventSource: senderType }) }), null, senderType + '\'s news');
+  });
+  assert.equal(parse({ t: 'dynamic_pins', d: { type: 'dynamic_pin', payload: { id: 'p', messageId: '1', message: msg({ senderType: 'kick' }) } } }), null, 'a relayed line pinned');
+  const own = parse({ t: 'messages', d: msg() });
+  assert.deepEqual([own.kind, 'relay' in own], ['message', false], 'Beam\'s own');
+  assert.equal(parse({ t: 'messages', d: msg({ senderType: undefined }) }).kind, 'message', 'no senderType: Beam\'s own');
+  assert.equal(parse({ t: 'events', d: ev('follow') }).kind, 'event', 'its own news');
+  assert.equal(parse({ t: 'events', d: ev('follow', {}, { eventSource: undefined }) }).kind, 'event');
 });
 
 test('a reply: the message it answers, as its preview says', async () => {
@@ -160,7 +162,7 @@ test('a message held for its moderators: a held card while it waits (with the re
 test('what ALL reads and leaves out of it, by its tap\'s kinds (Settings › Developer › Chat events)', async () => {
   const { feedParse, known, ignored, ignoredMore } = await load();
   assert.equal(known['messages:beam'], 'a message');
-  assert.ok(known['messages:relay'] && known['events:raid'] && known['moderation:mute'] && known['dynamic_pins:dynamic_pin']);
+  assert.ok(!known['messages:relay'] && ignored['messages:relay'] && known['events:raid'] && known['moderation:mute'] && known['dynamic_pins:dynamic_pin']);
   assert.ok(ignored['events:started_watching'] && ignored.presence && ignored['messages:whisper']);
   assert.ok(known['held:message_held'] && known['held:message_approved'] && known['held:message_rejected'] && !ignored.held, 'its held messages: read');
   assert.equal(ignoredMore('moderation:vip_add'), 'a moderator change (VIPs and the like)');

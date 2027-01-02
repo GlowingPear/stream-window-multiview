@@ -69,8 +69,9 @@ function beamTap({ push, sample }){
       : t === 'events' ? 'events:' + String(d.eventType || '') : (t === 'moderation' || t === 'dynamic_pins' || t === 'polls' || t === 'held') && d.type ? t + ':' + d.type : t;
     sample(kind, text);
     if (t === 'init' || kind === 'held:message_held') heldList();   // (its held list, asked again: see above)
-    // (all but its housekeeping, your own standing, who's watching, polls and a new hold's count: ALL has no use for them)
-    if (!/^(init|presence|standing|cosmetics|polls|held_outcome|app_delivery_failed|keepalive|reconnect)$/.test(t) && kind !== 'messages:whisper' && kind !== 'held:message_held') push({ t, d });
+    // (all but its housekeeping, your own standing, who's watching, polls, a new hold's count and the lines relayed from the
+    // streamer's other sites: ALL has no use for them)
+    if (!/^(init|presence|standing|cosmetics|polls|held_outcome|app_delivery_failed|keepalive|reconnect)$/.test(t) && kind !== 'messages:whisper' && kind !== 'messages:relay' && kind !== 'held:message_held') push({ t, d });
   };
   heard.events = true;
   return heard;

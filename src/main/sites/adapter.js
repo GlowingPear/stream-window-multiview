@@ -21,6 +21,8 @@ const SLOTS = {
   alsoAt: ['function', false, '(ch) -> the other channel id the same name can be when that one isn\'t there (Rumble: a user\'s page, /user/<name>, for a channel\'s, /c/<name>), or null'],
   fromLink: ['function', true, '(href) -> the channel id a link on its pages is for, or null'],
   openLogin: ['function', false, '() -> signs in some other way, without a login window (YouTube: Firefox)'],
+  loginStart: ['string', false, 'a script its login window runs on its first page, signed out (Antislave: opens the sign-in form its home page keeps behind a button)'],
+  signedInIn: ['function', false, '(webContents) -> whether the page in its login window is signed in: for a login kept in the page\'s storage, not a cookie (signedIn() reads it in a window of its own)'],
   keeps: ['function', false, '(win) -> a window of its own that logging out leaves open'],
   loggedOut: ['function', false, '() -> after its login is wiped'],
   close: ['function', false, '() -> as the app closes (its hidden windows)'],

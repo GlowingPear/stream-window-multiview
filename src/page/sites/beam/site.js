@@ -58,6 +58,8 @@ const beam = new Site({   // (what each slot is for, and its default: sites/adap
   feedReaders: true,     // the alerts, chat over the stream and counts read its chat's connection (chat/chat-feed.js)
   pasteHints: ['<code>beamstream.gg/nightowl</code> or <code>bm:nightowl</code>: a Beam channel'],
   offlineChat: true,     // (its chat is the channel's, there while it's offline)
+  following: true,       // a profile says whether you follow them (with your login: its followed channels)
+  pastStreams: true,     // a profile's history has its past broadcasts too (its /channel/<number>/videos)
   chatMax: 500,
   feed: beamFeed,        // its chat's data as ALL's messages (feed.js; chat/feed-parse.js)
   // The scripts that run inside its chat page, its parts of them (see kick/site.js's inSite): in-site/feed.js

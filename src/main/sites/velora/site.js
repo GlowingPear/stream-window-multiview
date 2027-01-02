@@ -1,6 +1,6 @@
 // Velora's main-process side (what every site module gives: sites/index.js). Its public API (api.velora.tv, no login)
 // answers the live checks and profiles: a channel's user (/api/users/<name>, any case) says whether it's live, with
-// its stream, and every live channel at once (/api/streams/live) answers many channels in one question.
+// its stream, and its list of live channels (/api/streams/live, which leaves some out) answers many in one question.
 // Its login: its pages keep their login token (a JWT that lasts a quarter of an hour, renewed while a Velora page is
 // open) in localStorage and in a cookie of its own (velora_auth_token, on .velora.tv), which is what this side reads:
 // the token says who you are (its username) even once it has run out; only a fresh one can ask anything with your login.
@@ -47,9 +47,6 @@ function parseVeloraStreams(d) {
   }
   return out;
 }
-// Its list of live channels has every one (it takes no paging): a list this long may have been cut short, so the
-// channels not in it are then asked one at a time
-const LIVE_LIST_MAX = 200;
 // A streamer's profile from their user (profiles.js's shape). mature: the stream's tags say it's for adults
 function parseVeloraProfile(d, ch) {
   if (!d || typeof d !== 'object' || !d.username) return null;
@@ -167,18 +164,15 @@ function create(ctx) {
     const d = await user(ch);
     return d && d.missing ? d : parseVeloraLive(d, ch);
   }
-  // Many channels at once: every live channel in one answer; the others are offline (their names come with their
-  // profiles), unless the list may have been cut short (then asked one at a time)
+  // Many channels at once: the ones its list of live channels has, in one answer. That list leaves some live channels
+  // out (it isn't every one, and takes no paging), so a channel not in it isn't taken as offline: each of those is
+  // asked its own user (liveOne), one at a time
   async function liveBatch(chs) {
     let live = null;
     try { const r = await get('/api/streams/live'); if (r.ok) live = parseVeloraStreams(await json(r)); } catch {}
     if (!live) return { results: [], rest: chs };
-    const whole = live.size < LIVE_LIST_MAX, results = [], rest = [];
-    for (const ch of chs) {
-      if (live.has(ch)) results.push([ch, live.get(ch)]);
-      else if (whole) results.push([ch, { live: false, title: '', viewers: null, category: '', startedAt: null, name: '', checked: Date.now() }]);
-      else rest.push(ch);
-    }
+    const results = [], rest = [];
+    for (const ch of chs) { if (live.has(ch)) results.push([ch, live.get(ch)]); else rest.push(ch); }
     return { results, rest };
   }
   async function profile(ch) {
@@ -270,4 +264,4 @@ function create(ctx) {
 }
 
 module.exports = { create, describeRequest, fromLink, parseVeloraLive, parseVeloraStreams, parseVeloraProfile, parseFollowing, veloraGroups, tokenClaims, tokenFresh,
-  LOGIN_COOKIE, LIVE_LIST_MAX };
+  LOGIN_COOKIE };
