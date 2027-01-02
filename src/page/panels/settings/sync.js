@@ -51,7 +51,7 @@ const SY_LABEL = { theme: 'Theme', themes: 'Your themes', keys: 'Keyboard shortc
   chatOverlaySecs: 'Chat overlay time', chatOverlayLines: 'Chat overlay lines', chatCounts: 'Chat counts',
   shoutOn: 'Shoutouts', shoutModOnly: 'Shoutouts: only as a mod', shoutSend: 'Shoutouts: sending', shoutText: 'Shoutout message', shoutChannels: 'Shoutout cards',
   shoutAgain: 'Shoutouts: asking again', shoutRunN: 'Shoutouts: run size', shoutStreamers: 'Shoutouts: streamers only', shoutListFirst: 'Shoutouts: list first',
-  startMuted: 'Start muted', autoPause: 'Auto-pause', snap: 'Snap windows',
+  startMuted: 'Start muted', startEmpty: 'Start with no streams', autoPause: 'Auto-pause', snap: 'Snap windows',
   quality: 'Stream quality', qualityFit: 'Fits the window\'s range', qualityHidden: 'Hidden streams\' quality' };
 // A site's own setting, as its site says it: your name there ("Kick username"), or one of its settingWords ("YouTube: skip ads")
 const sySiteKey = k => { const me = allSites().find(p => p.me.setting === k), own = allSites().find(p => p.settingWords[k]);   // (a site that's switched off too)

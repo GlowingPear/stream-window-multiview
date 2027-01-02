@@ -11,7 +11,7 @@ const SETTING_NAMES = new Set([
   'popped', 'popPartial',  // the streams window is open; only the streams you can't see went to it
   'lastLayout', 'streams.lastLayout', 'cols', 'colOrder', 'linked', 'featured', 'sideCols', 'pageStep',
   'switchMode', 'monitors', 'switchRect', 'layoutLocked', 'focusOnly', 'autoFit', 'autoPause', 'presets', 'game', 'toolbar',
-  'chatZoom', 'chatBlowup', 'chatBlowSize', 'stageCh', 'stageSplit', 'stageZoom', 'railCh', 'railZoom', 'lastSession', 'startMuted', 'snap',
+  'chatZoom', 'chatBlowup', 'chatBlowSize', 'stageCh', 'stageSplit', 'stageZoom', 'railCh', 'railZoom', 'lastSession', 'startMuted', 'startEmpty', 'snap',
   // Settings › General: the streams' quality, Fits the window's range, and what streams you can't see play at (windows/quality.js)
   'quality', 'qualityFit', 'qualityHidden',
   // Settings › Sites: the sites you switched on or off, and the order they show in (platforms/platforms.js)
@@ -75,7 +75,7 @@ const SYNCED = new Set([
   'ytSkip', 'ytAutoLike', 'ytChatView', 'ruAutoLike',
   'kickIsland', 'kickIslandPins', 'kickIslandPredictions', 'kickIslandPolls', 'kickIslandGifts', 'kickIslandGiftsAgain',
   'kickIslandPinLines', 'kickIslandPinnedBy', 'kickIslandModButtons', 'kickIslandBoard', 'kickIslandCompact', 'kickIslandDotsSeen', 'kickIslandBar',
-  'startMuted', 'autoPause', 'snap', 'quality', 'qualityFit', 'qualityHidden'
+  'startMuted', 'startEmpty', 'autoPause', 'snap', 'quality', 'qualityFit', 'qualityHidden'
 ]);
 const NOT_SYNCED = new Set([
   'v1', 'streams.v1', 'sitesKept', 'popped', 'popPartial', 'lastLayout', 'streams.lastLayout', 'cols', 'colOrder', 'linked', 'featured', 'sideCols', 'pageStep',
