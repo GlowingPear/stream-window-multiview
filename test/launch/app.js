@@ -126,11 +126,15 @@ async function launchApp(opts = {}) {
     win.on('pageerror', e => errors.push(e.message));
     win.setDefaultTimeout(15000);   // a failed step fails its test instead of waiting forever
     await win.waitForSelector('#loginBtn:not([hidden])');
+    // Rumble starts off now (Settings › Sites): these tests are of the app with the four older sites on, unless a test's
+    // storage says otherwise. Switched on as a change from the other window would be (no reload), or with its storage.
+    const SITES_ON = { 'kickMultiview.sitesOn': { rumble: true } };
     if (opts.storage) {
-      await win.evaluate(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }, opts.storage);
+      await win.evaluate(s => { for (const [k, v] of Object.entries(s)) localStorage.setItem(k, typeof v === 'string' ? v : JSON.stringify(v)); }, { ...SITES_ON, ...opts.storage });
       await win.reload();
       await win.waitForSelector('#loginBtn:not([hidden])');
-    }
+    } else await win.evaluate(([k, v]) => { localStorage.setItem(k, v); dispatchEvent(new StorageEvent('storage', { key: k, newValue: v })); },
+      ['kickMultiview.sitesOn', JSON.stringify(SITES_ON['kickMultiview.sitesOn'])]);
     return {
       app, win, data, errors,
       async close() {

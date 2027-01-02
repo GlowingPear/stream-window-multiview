@@ -28,12 +28,15 @@
 .sp-addrow.sp-off .sp-addl{max-width:none;flex:0 1 auto}   /* (a site that's off: no site picker, the words have its room) */
 .sp-plat{display:flex;gap:3px}
 .sp-plat[hidden]{display:none}
-.sp-plat button{height:26px;padding:0 8px;border:1px solid var(--line2);border-radius:999px;background:transparent;color:var(--text);font-size:12px;font-weight:600;cursor:pointer}
-.sp-plat button:hover:not(:disabled){border-color:var(--muted)}
-.sp-plat button.on{background:var(--text);border-color:var(--text);color:var(--panel)}
-.sp-plat button:disabled{opacity:.35;cursor:default}
+.sp-plat button{display:inline-flex;align-items:center;justify-content:center;width:30px;height:28px;padding:0;border:1px solid transparent;border-radius:8px;background:transparent;cursor:pointer}
+.sp-plat button i.pi{width:18px;height:18px;font-size:11px;border-radius:5px;box-shadow:none;margin:0;animation:none;opacity:.5;filter:saturate(.5);transition:opacity .12s,filter .12s}
+.sp-plat button:hover:not(:disabled) i.pi, .sp-plat button:focus-visible i.pi{opacity:.9;filter:none}
+.sp-plat button.on{border-color:var(--line2);background:var(--panel2)}
+.sp-plat button.on i.pi{opacity:1;filter:none}
+.sp-plat button:disabled{cursor:default}
+.sp-plat button[hidden]{display:none}   /* (a link or @handle: only its own site) */
 .sp-plat button.bad{border-color:var(--danger);box-shadow:0 0 0 1px var(--danger)}
-.sp-plat button.on.bad{background:transparent;color:var(--danger)}
+.sp-plat button.on.bad{background:transparent}
 .sp-addrow .btn{height:28px;padding:0 10px;font-size:12px;font-weight:700;margin-left:auto}
 .sp-addrow .btn + .btn{margin-left:0}
 .sp-addrow #spTurnOn{margin-left:auto}   /* (in Open's place, after the hidden ones) */
@@ -53,7 +56,7 @@
 .sv-tabs button:hover{color:var(--text);border-color:var(--line2)}
 .sv-tabs button.on{background:var(--text);border-color:var(--text);color:var(--panel)}
 .sv-tabs em{font-style:normal;font-size:11px;opacity:.65}
-.sv-tabs i:not(.pi){flex:none;width:6px;height:6px;border-radius:50%;background:#ff3b3b}
+.sv-tabs i.sv-live{flex:none;width:6px;height:6px;border-radius:50%;background:#ff3b3b}
 .sv-tabs button i.pi{width:15px;height:15px;font-size:9.5px;border-radius:4px;box-shadow:none;margin:0;animation:none}
 #savedList{overflow:auto;display:flex;flex-direction:column;gap:1px;min-height:0;padding:0 6px 8px}
 .sv-sec{display:flex;align-items:center;gap:7px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--muted);padding:12px 8px 4px}

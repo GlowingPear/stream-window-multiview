@@ -28,11 +28,47 @@ let sitesOn = null;           // (read on first use)
 const choices = () => sitesOn || (sitesOn = (o => (o && typeof o === 'object' && !Array.isArray(o) ? o : {}))(settings.json(SITES_ON, {})));
 const startsOn = id => !!SmvSites.byId[id] && !SmvSites.byId[id].off;
 const siteOn = id => !!PLATFORMS[id] && (typeof choices()[id] === 'boolean' ? choices()[id] : startsOn(id));
+/* A site that started on in earlier versions and now starts off (its wasOn in the shared list) stays on for an install
+   that already uses it: its channels saved, linked or open, or your name there set. Asked once on each computer
+   (sitesKept: the sites asked about), as the page starts, so switching it off afterwards stays off. */
+const SITES_KEPT = 'sitesKept';
+const IN_USE = ['saved', 'streamers', 'chanOpts', 'v1', 'streams.v1', 'lastSession'];   // (saved settings that hold channels)
+const stringsIn = (v, out) => { if (typeof v === 'string') out.add(v); else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => { out.add(k); stringsIn(x, out); }); return out; };
+function keepSitesInUse(){
+  const asked = settings.json(SITES_KEPT, []), done = new Set(Array.isArray(asked) ? asked : []);
+  const todo = SmvSites.SITES.filter(s => s.wasOn && !done.has(s.id));
+  if (!todo.length) return;
+  const seen = new Set();
+  IN_USE.forEach(k => stringsIn(settings.json(k, null), seen));
+  const next = { ...choices() };
+  todo.forEach(s => {
+    const used = [...seen].some(x => s.ids.some(re => re.test(x))) || !!settings.text('my' + s.name.replace(/\W/g, '')).trim();
+    if (used && typeof next[s.id] !== 'boolean') next[s.id] = true;
+    done.add(s.id);
+  });
+  if (Object.keys(next).length !== Object.keys(choices()).length){ sitesOn = next; settings.set(SITES_ON, next); }
+  settings.set(SITES_KEPT, [...done]);
+}
 // whether a channel's site is on
 const chOn = ch => siteOn(platOf(ch));
-// every site, on or off (Settings › Sites lists them all), in the shared list's order
-const allSites = () => Object.values(PLATFORMS);
-// the sites that are on, and their ids, in the shared list's order
+/* Settings › Sites: the order the sites show in, everywhere the page lists or names them. sitesOrder: their ids, only
+   when you've changed it; a site it doesn't have (new in this version) goes right after the one before it in the
+   shared list. */
+const SITES_ORDER = 'sitesOrder';   // (a saved setting: shared/settings.js)
+let sitesOrder = null;              // (read on first use)
+const SHARED_ORDER = () => Object.keys(PLATFORMS);
+function siteOrder(){
+  if (sitesOrder) return sitesOrder;
+  const saved = settings.json(SITES_ORDER, null), ids = SHARED_ORDER();
+  const order = [...new Set((Array.isArray(saved) ? saved : []).filter(id => PLATFORMS[id]))];
+  ids.forEach((id, i) => { if (!order.includes(id)) order.splice(i ? order.indexOf(ids[i - 1]) + 1 : 0, 0, id); });
+  return (sitesOrder = order);
+}
+// whether you've put the sites in an order of your own
+const sitesReordered = () => siteOrder().join() !== SHARED_ORDER().join();
+// every site, on or off (Settings › Sites lists them all), in your order
+const allSites = () => siteOrder().map(id => PLATFORMS[id]);
+// the sites that are on, and their ids, in your order
 const sites = () => allSites().filter(p => siteOn(p.id));
 const siteIds = () => sites().map(p => p.id);
 // The site a bare name goes to: the one without a prefix (Kick) while it's on, else the first that is
@@ -41,7 +77,7 @@ const defaultSiteId = () => (siteOn(SmvSites.DEFAULT) ? SmvSites.DEFAULT : siteI
 const slotOf = (site, path) => String(path).split('.').reduce((o, k) => (o == null ? o : o[k]), site);
 // Whether a site has something: a slot's path, or a list slot's path and a kind in it ('support.finds:bits')
 const siteHas = (site, path) => { const [slot, kind] = String(path).split(':'), v = slotOf(site, slot); return kind ? Array.isArray(v) && v.some(x => x && x.kind === kind) : !!v; };
-// The sites that have something (siteHas; none: every site), in the shared list's order
+// The sites that have something (siteHas; none: every site), in your order
 const sitesWith = path => sites().filter(p => !path || siteHas(p, path));
 // The one site that has something ('login.firefox': YouTube): its name
 const siteWith = path => (sitesWith(path)[0] || {}).name || '';
@@ -120,13 +156,66 @@ function refillSiteNames(){
 function hideSitesOff(root = document){
   root.querySelectorAll('[data-site]').forEach(el => el.classList.toggle('site-off', !siteOn(el.dataset.site)));
   for (const f of firstOnly){
-    const row = f.rows.find(r => siteOn(r.id)) || f.rows[0];
+    const rank = r => siteOrder().indexOf(r.id);
+    const row = [...f.rows].sort((x, y) => rank(x) - rank(y)).find(r => siteOn(r.id)) || f.rows[0];
     let parent = row.els[f.top];
     if (!parent || parent.contains(f.el)) continue;
     for (const i of f.at.slice(0, -1)) parent = parent.childNodes[i] || parent;
     parent.insertBefore(f.el, parent.childNodes[f.at[f.at.length - 1]] || null);
   }
 }
+// The sites' rows in the markup in your order: each run of elements side by side that are each a site's (their
+// data-site, a row copied for each site, a site's own Settings page in its menu) put in that order, in the same place.
+// (Not in the windows on the stage: a window of a site is no row of a list.)
+function sortSiteRows(root = document){
+  const rank = el => siteOrder().indexOf(el.dataset.site), seen = new Set();
+  root.querySelectorAll('[data-site]').forEach(el => {
+    const parent = el.parentElement;
+    if (!parent || seen.has(parent) || el.closest('#stage, .win')) return;
+    seen.add(parent);
+    let run = [];
+    const flush = before => {
+      if (run.length > 1){
+        const sorted = run.map((e, i) => ({ e, i })).sort((a, b) => rank(a.e) - rank(b.e) || a.i - b.i).map(x => x.e);
+        if (sorted.some((e, i) => e !== run[i])) sorted.forEach(e => parent.insertBefore(e, before));
+      }
+      run = [];
+    };
+    for (const c of [...parent.children]){
+      if (c.dataset.site && PLATFORMS[c.dataset.site]) run.push(c); else flush(c);
+    }
+    flush(null);
+  });
+}
+// After the sites are put in another order (here, or in the other window, or on another computer)
+function applySitesOrder(){
+  sitesOrder = null;
+  sortSiteRows();
+  applySitesOn();
+}
+// Put the sites in an order (their ids) -> whether it changed; the shared list's order is saved as none
+function setSitesOrder(order){
+  const ids = SHARED_ORDER(), next = [...new Set((order || []).filter(id => PLATFORMS[id]))];
+  ids.forEach(id => { if (!next.includes(id)) next.push(id); });
+  if (next.join() === siteOrder().join()) return false;
+  settings.set(SITES_ORDER, next.join() === ids.join() ? null : next);
+  applySitesOrder();
+  return true;
+}
+// A site moved before (or after) another one (dragged), or a step up or down (-1, 1)
+function moveSite(id, to, after){
+  const order = siteOrder().filter(x => x !== id), at = order.indexOf(to);
+  if (!PLATFORMS[id] || at < 0) return false;
+  order.splice(at + (after ? 1 : 0), 0, id);
+  return setSitesOrder(order);
+}
+function moveSiteBy(id, step){
+  const order = [...siteOrder()], i = order.indexOf(id), j = i + step;
+  if (i < 0 || j < 0 || j >= order.length) return false;
+  [order[i], order[j]] = [order[j], order[i]];
+  return setSitesOrder(order);
+}
+const resetSitesOrder = () => setSitesOrder(SHARED_ORDER());
 // After a site is switched on or off (here, or in the other window, or on another computer)
 function applySitesOn(){
   DEFAULT_SITE = PLATFORMS[defaultSiteId()];
@@ -308,12 +397,15 @@ function setWatchSignedIn(p, on){
 
 // What this part does as the page starts (app.js runs each part's init(), in the order it lists).
 function init(){
+  keepSitesInUse();
   DEFAULT_SITE = PLATFORMS[defaultSiteId()];
   PLAT_NAME = Object.fromEntries(Object.values(PLATFORMS).map(p => [p.id, p.name]));
   fillSiteNames();
+  sortSiteRows();
   hideSitesOff();
   // switched in the other window, or on another computer (Settings › Sync)
   settings.onChange(SITES_ON, () => { sitesOn = null; applySitesOn(); });
+  settings.onChange(SITES_ORDER, () => applySitesOrder());
   for (const p of allSites()) watchSignedIn[p.id] = true;
   Object.assign(chNames, settings.json('ytNames', {}), settings.json(NAMES, {}));
   settings.onChange(NAMES, (_, v) => {          // learned in the other window
@@ -342,7 +434,8 @@ function init(){
 }
 
 export { allSites, chatSrc, checkMod, chLabel, chLabelP, chNames, chOn, defaultSiteId, deniedWord, extCount,
-  externalFor, heldByOf, heldWho, infoNames, init, isModOf, isVideo, modIs, modOk, modUrl, normCh, openModView,
-  parseInput, PLAT_NAME, platform, platformVars, platIcon, platOf, popUp, readLogins, rememberName, rememberNames,
-  setSiteOn, setWatchSignedIn, shoutSiteNames, shoutSites, siteBadge, siteIds, siteLetter, siteNames, siteOn, sites,
-  siteWith, srcFor, streamSignedIn, streamSrc, syncStreams, trimPlayerPage, viewPartition, watchSignedIn, ytVidOf };
+  externalFor, heldByOf, heldWho, infoNames, init, isModOf, isVideo, modIs, modOk, modUrl, moveSite, moveSiteBy,
+  normCh, openModView, parseInput, PLAT_NAME, platform, platformVars, platIcon, platOf, popUp, readLogins,
+  rememberName, rememberNames, resetSitesOrder, setSiteOn, setSitesOrder, setWatchSignedIn, shoutSiteNames,
+  shoutSites, siteBadge, siteIds, siteLetter, siteNames, siteOn, siteOrder, sites, sitesReordered, siteWith, srcFor,
+  streamSignedIn, streamSrc, syncStreams, trimPlayerPage, viewPartition, watchSignedIn, ytVidOf };

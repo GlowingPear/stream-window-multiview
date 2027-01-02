@@ -17,7 +17,9 @@ test.before(async () => {
     // may copy something in between. (It still goes on the clipboard.)
     const writeText = clipboard.writeText.bind(clipboard);
     clipboard.writeText = (text, ...rest) => { t.copied = text; return writeText(text, ...rest); };
-    Menu.buildFromTemplate = tmpl => { t.menus.push(tmpl); return { popup() {} }; };
+    // (the menu bar is still the real one: the app builds it again when the page says what's changed, e.g. a site turned on)
+    const build = Menu.buildFromTemplate.bind(Menu);
+    Menu.buildFromTemplate = tmpl => { if (tmpl.some(i => i && i.role === 'editMenu')) return build(tmpl); t.menus.push(tmpl); return { popup() {} }; };
     shell.openExternal = async u => { t.opened.push(u); };
     // "Save image as…": answer the save dialog with a folder of the test's
     // a stand-in Google Translate: Spanish in, English out

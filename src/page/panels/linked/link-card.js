@@ -219,7 +219,7 @@ function init(){
   card = dlg.querySelector('.link-card');
   dlg.addEventListener('pointerdown', e => { if (e.target === dlg) closeLinkCard(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape' && !dlg.hidden){ e.stopPropagation(); closeLinkCard(); } }, true);
-  store.watch(['streamers', 'live', 'names', 'saved', 'autoOpen'], () => renderCard());
+  store.watch(['streamers', 'live', 'names', 'saved', 'autoOpen', 'sites'], () => renderCard());
   window.openLinkCard = openLinkCard;   // for the tests
 }
 

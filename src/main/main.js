@@ -2029,12 +2029,15 @@ appIpc.handle('app:version', () => app.getVersion());
 // Sites that are off (Settings › Sites) have no item: until the page says, the ones that start off.
 let menuAccounts = Object.fromEntries(sites.list.map(a => [a.id, a.named ? '' : false]));
 let menuOff = sites.list.filter(a => a.site.off).map(a => a.id);
+let menuOrder = sites.list.map(a => a.id);   // the order the page shows the sites in (Settings › Sites)
 appIpc.on('accounts:state', (_e, a) => {
   const clean = v => (typeof v === 'string' && /^[A-Za-z0-9_]{1,30}$/.test(v) ? v : '');
   const next = Object.fromEntries(sites.list.map(x => { const v = a && a[x.id]; return [x.id, x.named && typeof v === 'string' ? clean(v) : !!v]; }));
   const off = a && Array.isArray(a.off) ? sites.list.filter(x => a.off.includes(x.id)).map(x => x.id) : menuOff;   // (not said: as it was)
-  if (JSON.stringify([next, off]) === JSON.stringify([menuAccounts, menuOff])) return;
-  menuAccounts = next; menuOff = off; buildMenu();
+  const known = a && Array.isArray(a.order) ? [...new Set(a.order.filter(id => sites.get(id)))] : menuOrder;
+  const order = [...known, ...sites.list.map(x => x.id).filter(id => !known.includes(id))];   // (each site once: one not said at the end)
+  if (JSON.stringify([next, off, order]) === JSON.stringify([menuAccounts, menuOff, menuOrder])) return;
+  menuAccounts = next; menuOff = off; menuOrder = order; buildMenu();
 });
 function showMain() {
   if (!mainWin) return null;
@@ -2074,7 +2077,7 @@ function buildMenu() {
       { role: 'quit' }
     ]}] : [{ label: 'File', submenu: [settingsItem, { type: 'separator' }, { role: 'quit', label: 'Exit' }] }]),
     { label: 'Account', submenu: [
-      ...sites.list.filter(a => !menuOff.includes(a.id)).map(accountItem),
+      ...menuOrder.map(id => sites.get(id)).filter(a => a && !menuOff.includes(a.id)).map(accountItem),
       { type: 'separator' },
       { label: 'Account settings…', click: () => showSettings('accounts') }
     ]},

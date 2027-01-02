@@ -13,10 +13,10 @@ import { appendFollowSugs } from './follow-suggestions.js';
 import { esRefresh } from '../empty-stage/empty-stage.js';
 import { openLinkCard } from '../linked/link-card.js';
 import { openProfile } from '../profiles/profiles.js';
-import { accountsOf, canLink, chBadge, laterPair, link, linkedOn, listStreamers, nameOf, notSame, optFor, siteName,
-  streamerName, streamerOf, suggestions } from '../../platforms/linked.js';
+import { accountsOf, bySite, canLink, chBadge, laterPair, link, linkedOn, listStreamers, nameOf, notSame, optFor,
+  siteName, streamerName, streamerOf, suggestions } from '../../platforms/linked.js';
 import { PLAT_NAME, chLabel, chOn, defaultSiteId, infoNames, isVideo, normCh, platIcon, platOf, rememberNames,
-  siteOn } from '../../platforms/platforms.js';
+  siteBadge, siteOn } from '../../platforms/platforms.js';
 import { element } from '../../shared/element.js';
 import { DESKTOP } from '../../shared/env.js';
 import { flash } from '../../shared/flash.js';
@@ -239,7 +239,10 @@ function renderSaved(){
     const t = b.dataset.t, list = t === 'all' ? entries : entries.filter(e => e.chs.some(c => platOf(c) === t));
     const nLive = list.filter(e => e.chs.some(c => (t === 'all' || platOf(c) === t) && infoFor(c) && infoFor(c).live)).length;
     b.classList.toggle('on', t === shownTab());
-    b.innerHTML = `${t === 'all' ? 'All' : platIcon(t) + PLAT_NAME[t]} <em>${list.length}</em>${nLive ? `<i title="${nLive} live"></i>` : ''}`;
+    // a site's tab is its badge and count (its name and counts in its tip), so every site's fits on one line
+    const tip = `${t === 'all' ? 'All your channels' : PLAT_NAME[t]}: ${list.length} saved${nLive ? `, ${nLive} live` : ''}`;
+    b.title = tip; b.setAttribute('aria-label', tip);
+    b.replaceChildren(t === 'all' ? 'All' : siteBadge(t), element('em', null, String(list.length)), ...(nLive ? [element('i', 'sv-live')] : []));
   });
   const q = savedQuery();
   const tab = shownTab(), shown = e => (tab === 'all' || e.chs.some(c => platOf(c) === tab)) && (!q || [nameOf(e.ch), ...e.chs.map(chLabel)].some(x => x.toLowerCase().includes(q)));
@@ -314,8 +317,9 @@ function streamerRow(e){
     sub: live.length ? [...new Set([info.category, info.title].filter(Boolean))].join(' · ') : '', subTitle: info.title || '',
     title: 'Open them (as set in the Stream / Chat dropdown and Settings › Linked channels)', picTitle: live.length ? 'Live now' : 'Offline' });
   row.querySelector('.sv-av .pi')?.remove();
-  row.querySelector('.sv-line .nm').after(element('span', 'sv-sites', ...chs.map(c => siteIcon(c))));
-  live.forEach(c => { const i = infoFor(c); if (i.viewers != null) meta.append(element('span', { class: 'sv-view sv-pv', title: `${siteName(c)}: watching now` }, siteIcon(c, true), fmtViewers(i.viewers))); });
+  // its sites in your order (Settings › Sites), the main one too (it's first in their window's tabs)
+  row.querySelector('.sv-line .nm').after(element('span', 'sv-sites', ...bySite(chs).map(c => siteIcon(c))));
+  bySite(live).forEach(c => { const i = infoFor(c); if (i.viewers != null) meta.append(element('span', { class: 'sv-view sv-pv', title: `${siteName(c)}: watching now` }, siteIcon(c, true), fmtViewers(i.viewers))); });
   if (DESKTOP && ROLE === 'main' && chs.some(c => autoOpen.includes(c))) meta.insertAdjacentHTML('beforeend', `<span class="bolt" title="Opens by itself when any of them goes live">${icon.bolt}</span>`);
   const open = svExpanded.has(s.id);
   acts.prepend(element('button', { class: 'exp' + (open ? ' on' : ''), html: icon.chevDown, title: open ? 'Hide their channels' : 'Their channels', 'aria-expanded': String(open),
@@ -332,7 +336,7 @@ function siteIcon(ch, plain){
 }
 function accountRows(e){
   const box = element('div', 'sv-accs');
-  e.chs.forEach(ch => {
+  bySite(e.chs).forEach(ch => {
     const info = infoFor(ch), live = !!(info && info.live);
     const acts = element('div', 'sv-acts');
     rowButtons(acts, [ch], { profile: false });

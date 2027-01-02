@@ -13,7 +13,7 @@ const savedNames = async page => {
 
 test('display names from a live check replace the lowercase ids, but only for the same handle', async t => {
   const page = await openApp(t);
-  await page.evaluate(saved => { localStorage.setItem('kickMultiview.saved', JSON.stringify(saved)); }, SAVED);
+  await page.evaluate(saved => { localStorage.setItem('kickMultiview.saved', JSON.stringify(saved)); localStorage.setItem('kickMultiview.sitesOn', '{"rumble":true}'); }, SAVED);
   await page.reload();
   await add(page, 'pixelbandit', 'twitch:nightowlgames');
   assert.deepEqual((await windows(page)).filter(w => w.kind === 'stream').map(w => w.title).sort(), ['nightowlgames', 'pixelbandit']);

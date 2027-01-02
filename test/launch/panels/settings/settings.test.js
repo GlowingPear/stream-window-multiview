@@ -33,6 +33,8 @@ test.before(async () => {
   win.setDefaultTimeout(15000);   // a failed step fails its test instead of waiting forever
   win.on('pageerror', e => pageErrors.push(e.message));
   await win.waitForSelector('#loginBtn:not([hidden])');
+  // Rumble starts off now: these tests are of the four older sites on (as a change from the other window would switch it)
+  await win.evaluate(() => { const v = '{"rumble":true}'; localStorage.setItem('kickMultiview.sitesOn', v); dispatchEvent(new StorageEvent('storage', { key: 'kickMultiview.sitesOn', newValue: v })); });
   started = Date.now();
 });
 test.after(async () => {
@@ -84,7 +86,18 @@ test('the Account menu has one item per site that follows your login', T, async 
   await win.evaluate(() => window.setSiteOn('velora', false));
   await win.waitForTimeout(200);
   assert.deepEqual(await menu('Account'), ['Log in to Kick…', 'Log in to Twitch…', 'Log in to YouTube…', 'Log in to Rumble…', 'Account settings…']);
+  // the sites in another order (Settings › Sites): the items follow; a message that doesn't say the order keeps it
+  await win.evaluate(() => window.setSitesOrder(['rumble', 'youtube']));
+  await win.waitForTimeout(200);
+  assert.deepEqual(await menu('Account'), ['Log in to Rumble…', 'Log in to YouTube…', 'Log in to Kick…', 'Log in to Twitch…', 'Account settings…']);
+  await win.evaluate(() => window.kmv.accountsState({ kick: 'someone', twitch: '', youtube: false, order: ['nosuchsite', 7] }));
+  await win.waitForTimeout(200);
+  assert.deepEqual(await menu('Account'), ['Log out of Kick (someone)', 'Log in to Twitch…', 'Log in to YouTube…', 'Log in to Rumble…', 'Account settings…'], 'an order with no sites in it: the app\'s own');
+  await win.evaluate(() => window.setSitesOrder([]));
+  await win.waitForTimeout(200);
   await win.evaluate(() => window.kmv.accountsState({ kick: '', twitch: '', youtube: false }));
+  await win.waitForTimeout(200);
+  assert.deepEqual(await menu('Account'), ['Log in to Kick…', 'Log in to Twitch…', 'Log in to YouTube…', 'Log in to Rumble…', 'Account settings…']);
 });
 
 test('Help opens the matching Settings tab, and Check for updates opens Updates', T, async () => {

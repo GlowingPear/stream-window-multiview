@@ -669,6 +669,7 @@ function init(){
   $('#tabTip .tip-ok')?.addEventListener('click', () => { $('#tabTip').hidden = true; });
   if ($('#tabTip')){ $('#tabTip .tt-k1').textContent = keyName('Alt+1'); $('#tabTip .tt-k3').textContent = keyName('Alt+3'); }
   store.watch(['live', 'unread', 'names'], () => { onLive(); renderAllSiteTabs(); });
+  store.watch('sites', () => renderAllSiteTabs());   // (the tabs in your order: Settings › Sites)
   store.watch('streamers', () => streamersChanged());
   store.watch(['streamers', 'tabs', 'wins', 'live'], () => syncTabKeys());
   fromSite('tab-key', (w, json) => {

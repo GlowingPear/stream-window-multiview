@@ -163,12 +163,22 @@ input.st-sw:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .st-reveal:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .st-veil:not(.veiled) > .st-reveal{opacity:0;visibility:hidden;pointer-events:none}
 .ly-head .btn[hidden]{display:none}
-/* Settings › Sites (sites-pane.js): a row for each site, its badge big, and a site that's off greyed */
-.sites-list{margin-top:4px}
-.sites-row{gap:12px;padding:10px 0;cursor:pointer}
+/* Settings › Sites (sites-pane.js): a row for each site in your order, with a grip to drag it (shared/order-list.js),
+   its badge big, and a site that's off greyed */
+.sites-head{border-bottom:0;padding-bottom:2px}
+.sites-head .btn:disabled{opacity:.45;cursor:default}
+.sites-list{margin-top:2px}
+.sites-row{gap:12px;padding:10px 0}
+.sites-row .st-t{cursor:pointer}
+.sites-row .wb-grip{margin:0 -4px 0 2px;opacity:.55;transition:opacity .15s}
+.sites-row:hover .wb-grip,.sites-row:focus-within .wb-grip{opacity:1}
+.sites-row.dragging{opacity:.4}
+.sites-row.drop-before{box-shadow:inset 0 2px 0 var(--accent)}
+.sites-row.drop-after{box-shadow:inset 0 -2px 0 var(--accent)}
+.sites-row.wb-lift{position:relative;z-index:2;background:var(--panel2);border-radius:8px}
 .sites-row .sites-badge{width:28px;height:28px;border-radius:8px;font-size:14px;transition:filter .15s,opacity .15s}
 .sites-row .st-t{font-weight:600}
 .sites-row .st-t small{font-weight:400}
 .sites-row.off .sites-badge{filter:grayscale(1);opacity:.4}
 .sites-row.off .st-t{color:var(--muted)}
-.sites-row:has(.st-sw:disabled){cursor:default}
+.sites-row:has(.st-sw:disabled) .st-t{cursor:default}

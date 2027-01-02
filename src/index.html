@@ -187,12 +187,12 @@
     <select id="mode" title="What to open for a channel"><option value="both">Stream + chat</option><option value="stream">Stream only</option><option value="chat">Chat only</option></select></div>
   <div class="sp-addrow" id="spAddRow" hidden>
     <span class="sp-addl"><span id="spAddWhat">Add “<b id="spAddName"></b>”</span><span id="spFrom"> from</span></span>
-    <div class="sp-plat" id="spPlat" role="radiogroup" aria-label="Site"><template data-each-site><button data-p="{id}" role="radio">{name}</button></template></div>
+    <div class="sp-plat" id="spPlat" role="radiogroup" aria-label="Site"><template data-each-site><button data-p="{id}" role="radio" title="{name}" aria-label="{name}"><i class="pi pi-{id}">{letter}</i></button></template></div>
     <button class="btn primary" id="spOpen" title="Open it (Enter)">Open</button><button class="btn" id="spOpenSave" title="Open it and save it to your channels">☆ Open &amp; save</button>
     <button class="btn primary" id="spTurnOn" hidden></button>
   </div>
   <div class="sp-err" id="spErr" role="alert" hidden></div>
-  <div class="sv-tabs" id="savedTabs"><button data-t="all">All</button><template data-each-site><button data-t="{id}">{name}</button></template></div>
+  <div class="sv-tabs" id="savedTabs"><button data-t="all">All</button><template data-each-site><button data-t="{id}" title="{name}" aria-label="{name}"><i class="pi pi-{id}">{letter}</i></button></template></div>
   <div id="savedList"></div>
   <div class="sp-foot"><button class="btn primary" id="openLive" hidden title="Open every saved channel that is live right now">Open live</button><button class="btn" id="openAll" title="Open every saved channel and auto-arrange">Open all</button><button class="btn" id="spMore" title="More" aria-haspopup="menu" aria-expanded="false">⋯</button>
     <div class="sp-menu" id="spMenu" role="menu" hidden>
@@ -429,7 +429,8 @@
       </section>
       <section class="st-pane" data-s="sites" hidden>
         <h4>Sites</h4><p class="st-sub">The sites the app shows. A site that's off is gone from the app: its channels, chats, logins and settings. Its saved channels stay saved for when you turn it back on.</p>
-        <div class="sites-list" id="sitesList"></div>
+        <div class="st-row sites-head"><span class="st-t">In this order everywhere<small>Drag a site by its grip, or press Alt+↑ / Alt+↓ on its switch</small></span><button class="btn" id="sitesReset" title="Back to the app's own order">Reset order</button></div>
+        <div class="sites-list" id="sitesList" role="list" aria-label="Sites"></div>
       </section>
       <section class="st-pane" data-s="accounts" hidden>
         <h4>Accounts</h4><p class="st-sub">Each platform's chats use its login.</p>

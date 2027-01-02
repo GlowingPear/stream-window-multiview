@@ -1,6 +1,6 @@
 import { ROLE, wins } from '../core.js';
 import { openSettings } from '../panels/settings/settings.js';
-import { platform, sites, watchSignedIn, ytVidOf } from '../platforms/platforms.js';
+import { allSites, platform, watchSignedIn, ytVidOf } from '../platforms/platforms.js';
 import { DESKTOP } from '../shared/env.js';
 import { flash } from '../shared/flash.js';
 import { settings } from '../shared/settings.js';
@@ -73,8 +73,9 @@ function toggleLike(w){
 
 // What this part does as the page starts (app.js runs each part's init(), in the order it lists).
 function init(){
-  // each site's "Like streams automatically" switch (Settings › its page)
-  sites().filter(s => s.likes && s.likes.auto).forEach(s => {
+  // each site's "Like streams automatically" switch (Settings › its page): a site that's off too, as it can be turned on,
+  // and its setting still comes from your other computers
+  allSites().filter(s => s.likes && s.likes.auto).forEach(s => {
     const box = document.querySelector(s.likes.auto.box); if (!box) return;
     const load = () => { box.checked = settings.flag(s.likes.auto.on); };
     load();
