@@ -8,6 +8,7 @@ const { menuFor, drawnItems, translateTarget } = require('./context-menu');
 const emoteClip = require('./emote-clip');
 const { makeTranslator } = require('./translate');
 const { createProfileQueue } = require('./profile-queue');
+const { watchLogin } = require('./login-window');
 const { centre, describe, fill, placeParts } = require('./monitors');
 const SmvFollows = require('../shared/follows');
 const SmvSites = require('../shared/sites');
@@ -1369,13 +1370,9 @@ function openLogin(id) {
   if (!a) return;
   if (a.openLogin) { a.openLogin(); return; }      // a site that signs in some other way (no login window)
   const w = openSiteWindow(a.loginUrl, 1100, 800, a.site.partition);
-  w?.on('closed', () => mainWin?.webContents.send('account:changed', { platform: id, loggedOut: false }));
-  // Signed in there: the window closes by itself (once a page loads with the site's login), when it opened signed out
-  const was = a.signedIn().catch(() => true);
-  w?.webContents.on('did-navigate', async () => {
-    if (await was || !(await a.signedIn().catch(() => false))) return;
-    setTimeout(() => { if (!w.isDestroyed()) w.close(); }, 600);
-  });
+  if (!w) return;
+  w.on('closed', () => mainWin?.webContents.send('account:changed', { platform: id, loggedOut: false }));
+  watchLogin(w, a);   // signed in there: it closes by itself (login-window.js)
 }
 mainIpc.handle('account:logout', async (_e, plat) => { await logout(siteId(plat)); return true; });
 mainIpc.handle('account:login', (_e, plat) => { openLogin(siteId(plat)); });

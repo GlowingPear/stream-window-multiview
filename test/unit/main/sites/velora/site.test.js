@@ -3,7 +3,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const velora = require('../../../../../src/main/sites/velora/site');
-const { parseVeloraLive, parseVeloraStreams, parseVeloraProfile, parseFollowing, veloraGroups, tokenClaims, tokenFresh, fromLink, describeRequest, LOGIN_COOKIE, LIVE_LIST_MAX } = velora;
+const { parseVeloraLive, parseVeloraStreams, parseVeloraProfile, parseFollowing, veloraGroups, tokenClaims, tokenFresh, fromLink, describeRequest, LOGIN_COOKIE } = velora;
 const { stubCtx, answer } = require('../stub-ctx');
 
 const STREAM = { title: 'Late show', viewerCount: 42, categoryName: 'Just Chatting', startedAt: '2026-11-20T19:30:42.000Z', liveState: 'live',
@@ -38,7 +38,6 @@ test('every live stream: by channel, leaving out ones that aren\'t a channel\'s'
   assert.deepEqual([m.get('ve:pip').name, m.get('ve:pip').title, m.get('ve:pip').viewers], ['Pip', '', null]);
   assert.equal(parseVeloraStreams({}), null);
   assert.equal(parseVeloraStreams(null), null);
-  assert.equal(LIVE_LIST_MAX, 200);
 });
 
 test('a profile: its bio as text, only https pictures, its visible links, its stream (mature by its tags)', () => {
@@ -189,16 +188,15 @@ test('one channel: live, offline, missing, unreadable; the tests\' stand-in API'
   assert.deepEqual(stand.rec.fetched.map(f => f.url), ['http://127.0.0.1:9/api/users/nightowl', 'http://127.0.0.1:8/api/emotes?channel=nightowl']);
 });
 
-test('many channels: every live one in one answer, the rest offline; a list that may be cut short asks the rest one at a time', async () => {
+test('many channels: the live ones its list has in one answer; the rest (it leaves some live ones out) each asked its own user', async () => {
   const streams = [{ username: 'NightOwl', title: 'Late' }];
   const { a, rec } = veloraWith({ '/api/streams/live': answer({ json: { streams } }) });
   const r = await a.liveBatch(['ve:nightowl', 've:pip']);
-  assert.deepEqual(r.results.map(([ch, x]) => [ch, x.live]), [['ve:nightowl', true], ['ve:pip', false]]);
-  assert.deepEqual(r.rest, []);
+  assert.deepEqual(r.results.map(([ch, x]) => [ch, x.live]), [['ve:nightowl', true]]);
+  assert.deepEqual(r.rest, ['ve:pip'], 'not in the list: not taken as offline');
   assert.equal(rec.fetched.length, 1);
-  const many = Array.from({ length: LIVE_LIST_MAX }, (_, i) => ({ username: 'ch' + i }));
-  const full = await veloraWith({ '/api/streams/live': answer({ json: { streams: many } }) }).a.liveBatch(['ve:ch3', 've:pip']);
-  assert.deepEqual([full.results.map(x => x[0]), full.rest], [['ve:ch3'], ['ve:pip']]);
+  const none = await veloraWith({ '/api/streams/live': answer({ json: { streams: [] } }) }).a.liveBatch(['ve:pip', 've:owl']);
+  assert.deepEqual([none.results, none.rest], [[], ['ve:pip', 've:owl']]);
   assert.deepEqual(await veloraWith({ '/api/streams/live': answer({ status: 500 }) }).a.liveBatch(['ve:pip']), { results: [], rest: ['ve:pip'] });
   assert.deepEqual(await veloraWith({ '/api/streams/live': answer({ json: {} }) }).a.liveBatch(['ve:pip']), { results: [], rest: ['ve:pip'] });
   assert.deepEqual(await veloraWith({}, { fetch: () => { throw new Error('offline'); } }).a.liveBatch(['ve:pip']), { results: [], rest: ['ve:pip'] });

@@ -15,12 +15,13 @@ const load = async () => {
 const T = '2027-01-01T20:00:00.000Z', AT = Date.UTC(2027, 0, 1, 20);
 const msg = (m = {}, extra = {}) => ({ t: 'message', m: { id: 'm1', userId: 'u1', username: 'PipTheOwl', displayName: 'Pip', text: 'hi', timestamp: T, ...m }, emotes: {}, ...extra });
 const WAVE = 'https://assets.velora.tv/emotes/wave/56.webp';
+const ROLE = name => `https://www.velora.tv/velora-badges/${name}.png?v=20260922`;
 
 test('a message: its sender, their colour, roles and badges, its emotes as pictures, and what it replies to', async () => {
   const { parse } = await load();
   const m = parse(msg({ text: 'hi wave, (wave) nope', accentColor: '#417eeb', role: 'moderator', replyTo: { messageId: 'm0', username: 'Wren', snippet: 'first' } }, { emotes: { wave: WAVE } }));
   assert.deepEqual(m, { site: 'velora', kind: 'message', id: 'm1', t: AT, sender: 'Pip', login: 'piptheowl', color: '#417eeb', userId: 'u1', badges: ['mod'],
-    pics: [{ set: 'moderator', v: '1', title: 'Moderator' }],
+    pics: [{ url: ROLE('ModeratorModBadge'), title: 'Moderator' }],
     parts: [{ text: 'hi ' }, { emote: WAVE, name: 'wave' }, { text: ', (' }, { emote: WAVE, name: 'wave' }, { text: ') nope' }],
     reply: { id: 'm0', sender: 'Wren', login: 'wren', body: 'first' } });
   const bare = parse(msg({ displayName: '', text: undefined, message: 'by message', accentColor: 'blue', timestamp: 'never', replyTo: { id: 'm9', text: 'its words' } }));
@@ -37,20 +38,35 @@ test('a message: its sender, their colour, roles and badges, its emotes as pictu
   assert.equal(parse({ t: 'shown', m: { id: 'r1', text: 'from its row', createdAt: T } }).t, AT, 'a row already shown, by when it was made');
 });
 
-test('its badges: a row\'s with their pictures; from the connection, its roles\' as ALL\'s own, then the sub badge, then the others by priority', async () => {
+test('its badges as its chat shows them: a staff badge, the broadcaster\'s or a moderator\'s, the sub badge, and the rest turning (its tip naming them all)', async () => {
   const { veloraBadges, veloraPics } = await load();
   assert.deepEqual(veloraPics({ badges: [{ id: 'moderator', url: '/velora-badges/mod.svg', label: 'Moderator' }, { id: 'og', url: 'https://assets.velora.tv/b/og.webp' }, { id: 'x', url: 'javascript:1' }, null] }),
     { pics: [{ url: 'https://www.velora.tv/velora-badges/mod.svg', title: 'Moderator' }, { url: 'https://assets.velora.tv/b/og.webp', title: 'og' }] });
   assert.deepEqual(veloraPics({ role: 'owner', isModerator: true, isVip: true, isSubscriber: true, subscriptionBadge: { staticAssetUrl: 'https://assets.velora.tv/s/1.webp' },
     badgeDetails: [{ staticAssetUrl: 'https://assets.velora.tv/b/late.webp', slug: 'late', priority: 9 }, { staticAssetUrl: 'https://assets.velora.tv/b/early.webp', label: 'Early', priority: 1 }, { slug: 'none' }, null] }).pics,
-  [{ set: 'broadcaster', v: '1', title: 'Broadcaster' }, { set: 'vip', v: '1', title: 'VIP' }, { url: 'https://assets.velora.tv/s/1.webp', title: 'Subscriber' },
-    { url: 'https://assets.velora.tv/b/early.webp', title: 'Early' }, { url: 'https://assets.velora.tv/b/late.webp', title: 'late' }]);
-  assert.deepEqual(veloraPics({ userRoles: ['broadcaster'] }).pics, [{ set: 'broadcaster', v: '1', title: 'Broadcaster' }]);
+  [{ url: ROLE('StreamerBroadcasterBadge'), title: 'Broadcaster' }, { url: 'https://assets.velora.tv/s/1.webp', title: 'Subscriber' },
+    { turn: [{ url: 'https://assets.velora.tv/b/early.webp', title: 'Early' }, { url: 'https://assets.velora.tv/b/late.webp', title: 'late' }, { url: ROLE('VIPBadge'), title: 'VIP' }],
+      title: 'Early · late · VIP' }], 'its roles in its own pictures; the rest turn, the tip naming them all');
+  assert.deepEqual(veloraPics({ userRoles: ['broadcaster'] }).pics, [{ url: ROLE('StreamerBroadcasterBadge'), title: 'Broadcaster' }]);
   assert.deepEqual(veloraPics({ badges: ['subscriber'], badgeDetails: [{ staticAssetUrl: 'https://assets.velora.tv/b/a.webp', priority: 'x' }, { staticAssetUrl: 'https://assets.velora.tv/b/b.webp' }] }).pics,
-    [{ set: 'subscriber', v: '1', title: 'Subscriber' }, { url: 'https://assets.velora.tv/b/a.webp', title: '' }, { url: 'https://assets.velora.tv/b/b.webp', title: '' }]);
+    [{ set: 'subscriber', v: '1', title: 'Subscriber' }, { turn: [{ url: 'https://assets.velora.tv/b/a.webp', title: '' }, { url: 'https://assets.velora.tv/b/b.webp', title: '' }], title: 'Badge · Badge' }],
+    'a sub badge without a picture: ALL\'s own');
   assert.deepEqual(veloraPics({ isSubscriber: true, subscriptionBadge: { staticAssetUrl: 'https://assets.velora.tv/s/2.webp', label: 'Tier 2' } }).pics, [{ url: 'https://assets.velora.tv/s/2.webp', title: 'Tier 2' }]);
   assert.deepEqual(veloraPics({}), {}, 'none: ALL draws its own');
-  assert.equal(veloraPics({ badgeDetails: Array.from({ length: 9 }, (_, i) => ({ staticAssetUrl: `https://assets.velora.tv/b/${i}.webp` })) }).pics.length, 6);
+  assert.deepEqual(veloraPics({ badgeDetails: Array.from({ length: 9 }, (_, i) => ({ staticAssetUrl: `https://assets.velora.tv/b/${i}.webp`, label: 'B' + i })) }).pics,
+    [{ turn: [0, 1, 2, 3, 4].map(i => ({ url: `https://assets.velora.tv/b/${i}.webp`, title: 'B' + i })), title: 'B0 · B1 · B2 · B3 · B4' }], 'five at most, turning');
+  // a moderator with three event badges of the same priority (as its connection sent them, 2027-01-02): they turn in
+  // order of their names, as its chat's do
+  const ev = (slug, label) => ({ slug, label, staticAssetUrl: `https://assets.velora.tv/badges/catalog/${slug}/static.png`, category: 'event', source: 'event', priority: 50 });
+  assert.deepEqual(veloraPics({ role: 'moderator', userRoles: ['moderator', 'follower'], isModerator: true, badges: ['moderator', 'new-year-2027', 'first-orbit', 'pride-month-2026'],
+    badgeDetails: [ev('new-year-2027', 'New Year 2027'), ev('first-orbit', 'First Orbit'), ev('pride-month-2026', 'Pride Month 2026')] }).pics,
+  [{ url: ROLE('ModeratorModBadge'), title: 'Moderator' }, { turn: [ev('first-orbit', 'First Orbit'), ev('new-year-2027', 'New Year 2027'), ev('pride-month-2026', 'Pride Month 2026')]
+    .map(b => ({ url: b.staticAssetUrl, title: b.label })), title: 'First Orbit · New Year 2027 · Pride Month 2026' }]);
+  assert.deepEqual(veloraPics({ badges: [{ id: 'team-owls', url: 'https://assets.velora.tv/t.webp', label: 'Owls' }, { id: 'og', url: 'https://assets.velora.tv/og.webp', label: 'OG' },
+    { id: 'staff', url: '/velora-badges/staff.png', label: 'Staff', priority: 4 }] }).pics,
+  [{ url: 'https://www.velora.tv/velora-badges/staff.png', title: 'Staff' }, { turn: [{ url: 'https://assets.velora.tv/og.webp', title: 'OG' }, { url: 'https://assets.velora.tv/t.webp', title: 'Owls' }],
+    title: 'OG · Owls' }], 'a row\'s: a team\'s badge after the others');
+  assert.deepEqual(veloraPics({ badges: [{ id: 'og', url: 'https://assets.velora.tv/og.webp', label: 'OG' }] }).pics, [{ url: 'https://assets.velora.tv/og.webp', title: 'OG' }], 'one: no turn');
   assert.deepEqual(veloraBadges({ channelRole: 'broadcaster', isModerator: true }), ['host'], 'the broadcaster isn\'t also a mod');
   assert.deepEqual(veloraBadges({ isModerator: true, isVip: true, isSubscriber: true }).sort(), ['mod', 'sub', 'vip']);
   assert.deepEqual(veloraBadges({ badges: [{ slug: 'admin' }] }), ['staff']);

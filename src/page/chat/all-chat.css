@@ -50,6 +50,11 @@
 .al-e{height:22px;width:auto;vertical-align:middle;margin:-3px 1px}
 .al-b{display:inline-grid;place-items:center;width:15px;height:15px;border-radius:3px;flex:none}
 .al-bi{height:18px;width:auto;max-width:36px;flex:none;object-fit:contain;border-radius:3px}
+/* badges that take turns in one place (Velora's): stacked, the one shown fading in */
+.al-brot{position:relative;display:inline-block;flex:none;width:18px;height:18px;vertical-align:middle}
+.al-brot .al-bi{position:absolute;inset:0;width:18px;height:18px;opacity:0;transition:opacity .9s ease-in-out}
+.al-brot .al-bi.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.al-brot .al-bi{transition:none}}
 /* a shared chat's message from another channel: that channel's picture, round, before the badges (as Twitch's chat has it) */
 .al-from{width:16px;height:16px;flex:none;border-radius:50%;object-fit:cover;background:color-mix(in srgb,var(--text) 18%,transparent);box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 22%,transparent)}
 /* this chat's own channel's: a ring in its colour (Twitch's), the same size overall */

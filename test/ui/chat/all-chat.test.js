@@ -47,6 +47,28 @@ test('ALL with a chat that relays the streamer\'s others (Antislave\'s carries t
   await feed(page, 'as:quietkoala', { s: 'antislave', raw: [row(1, 'antislave', 'said on antislave'), row(2, 'twitch', 'relayed from twitch'), row(3, 'kick', 'relayed from kick'), row(4, 'x', 'relayed from x')] });
   assert.deepEqual(await lines(page), ['al-m | APipTheOwl: said on antislave', 'al-m | APipTheOwl: relayed from x'], 'Kick\'s and Twitch\'s come from their own chats');
 });
+test('ALL: badges that take turns, as the site\'s chat has them: one shown at a time, every line in step, its tip naming them all', async t => {
+  const S = { ...STREAMER, accounts: ['quietkoala', 've:quietkoala'] }, live = { ...LIVE, 've:quietkoala': { live: true, checked: now } };
+  const page = await allApp(t, { streamers: JSON.stringify([S]), saved: JSON.stringify(S.accounts), sitesOn: JSON.stringify({ velora: true }) }, S.accounts, live);
+  await page.click('#stage .win.chat:not(.tab-hidden) .ptab.all');
+  const ev = slug => ({ slug, label: slug.toUpperCase(), staticAssetUrl: `https://assets.velora.tv/b/${slug}.png`, priority: 50 });
+  const msg = (id, details) => ({ t: 'message', m: { id, userId: 'u' + id, username: 'Pip' + id, text: 'hi', timestamp: new Date().toISOString(), role: 'moderator', isModerator: true, badgeDetails: details }, emotes: {} });
+  await feed(page, 've:quietkoala', { s: 'velora', raw: [msg('1', [ev('a'), ev('b'), ev('c')]), msg('2', [ev('a'), ev('b')]), msg('3', [ev('a')])] });
+  const shown = () => page.$$eval('.all-list .al-m .al-who', l => l.map(w => [...w.children].slice(1).map(c => c.classList.contains('al-brot')
+    ? `turn ${c.title}: ${[...c.children].map(i => i.src.split('/').pop() + (i.classList.contains('on') ? '*' : '')).join(' ')}` : c.title || c.className)));
+  assert.deepEqual(await shown(), [['Moderator', 'turn A · B · C: a.png* b.png c.png'], ['Moderator', 'turn A · B: a.png* b.png'], ['Moderator', 'A']], 'one badge: on its own');
+  await page.evaluate(() => window.allChat.turnBadges());
+  assert.deepEqual((await shown()).map(l => l[1]), ['turn A · B · C: a.png b.png* c.png', 'turn A · B: a.png b.png*', 'A']);
+  await page.evaluate(() => window.allChat.turnBadges());
+  assert.deepEqual((await shown()).map(l => l[1]), ['turn A · B · C: a.png b.png c.png*', 'turn A · B: a.png* b.png', 'A']);
+  // a line that comes later joins in step
+  await feed(page, 've:quietkoala', { s: 'velora', raw: [msg('4', [ev('a'), ev('b'), ev('c')])] });
+  assert.equal((await shown())[3][1], 'turn A · B · C: a.png b.png c.png*');
+  // with less motion asked for: they stay still
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.evaluate(() => window.allChat.turnBadges());
+  assert.equal((await shown())[0][1], 'turn A · B · C: a.png b.png c.png*');
+});
 test('an ALL tab before the sites: it shows their chats as one list, and a site\'s tab shows its own chat again', async t => {
   const page = await allApp(t);
   assert.deepEqual(await tabs(page), ['ALL', 'K*', 'T', 'Y']);

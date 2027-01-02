@@ -41,8 +41,9 @@ function beamTap({ push, sample }){
     const kind = t === 'messages' ? 'messages:' + (d.whisper ? 'whisper' : !d.senderType || d.senderType === 'beam' ? 'beam' : 'relay')
       : t === 'events' ? 'events:' + String(d.eventType || '') : (t === 'moderation' || t === 'dynamic_pins' || t === 'polls') && d.type ? t + ':' + d.type : t;
     sample(kind, text);
-    // (all but its housekeeping, your own standing, who's watching, polls and held messages' counts: ALL has no use for them)
-    if (!/^(init|presence|standing|cosmetics|polls|held|held_outcome|app_delivery_failed|keepalive|reconnect)$/.test(t) && kind !== 'messages:whisper') push({ t, d });
+    // (all but its housekeeping, your own standing, who's watching, polls, held messages' counts and the lines relayed from
+    // the streamer's other sites: ALL has no use for them)
+    if (!/^(init|presence|standing|cosmetics|polls|held|held_outcome|app_delivery_failed|keepalive|reconnect)$/.test(t) && kind !== 'messages:whisper' && kind !== 'messages:relay') push({ t, d });
   };
   heard.events = true;
   return heard;
