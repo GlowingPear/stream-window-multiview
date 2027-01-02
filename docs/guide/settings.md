@@ -10,7 +10,7 @@ order: 27
 ---
 
 - Click the gear in the toolbar, or press Ctrl+, (Mac: ⌘,). It's also in the menu bar: on a Mac in the Stream Multiview menu, on Windows and Linux in File.
-- **General**: start new streams muted, snap windows while you drag, auto-pause hidden streams, and keyboard shortcuts on or off.
+- **General**: start new streams muted, start with no streams open (nothing from last time, so channels set to open by themselves open as they're found live), snap windows while you drag, auto-pause hidden streams, and keyboard shortcuts on or off.
 - **Windows**: stream and chat windows' title bars: the channel's name on or off, and each button's place and whether it's always in the ⋯ menu, only when out of room, or never (one button, always next to ⋯). Drag the rows to order the buttons.
 - **Sites**: each site on or off. Kick, Twitch and YouTube start on; Rumble and the newer sites start off until you turn them on (a copy that already used Rumble keeps it on). A site that's off is gone from the app (its channels, chats, logins and settings), and its saved channels stay saved for when you turn it back on. At least one site stays on. Drag a site by its grip (or press Alt+↑ / Alt+↓ on its switch) to change the order the sites show in everywhere: the Channels box and its tabs, logins, Settings, the Account menu and a linked streamer's tabs. **Reset order** puts the app's own order back.
 - **Accounts**: logins, Import follows, "Forget my login" and "Watch signed in".

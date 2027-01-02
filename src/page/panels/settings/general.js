@@ -22,7 +22,7 @@ async function copySample(src){
 // What this part does as the page starts (app.js runs each part's init(), in the order it lists).
 function init(){
   /* General: on and off switches, remembered */
-  [['#muted', 'startMuted'], ['#snap', 'snap']].forEach(([sel, name]) => {
+  [['#muted', 'startMuted'], ['#startEmpty', 'startEmpty'], ['#snap', 'snap']].forEach(([sel, name]) => {
     const c = $(sel);
     const v = settings.get(name); if (v !== null) c.checked = v === '1';
     c.addEventListener('change', () => { settings.set(name, c.checked); });
