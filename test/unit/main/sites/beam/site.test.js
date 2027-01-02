@@ -4,7 +4,7 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const beam = require('../../../../../src/main/sites/beam/site');
-const { slugOf, slugText, idOfSlug, fromLink, describeRequest, categoryOf, parseGames, parseBeamLive, parseBeamProfile, beamSocials, beamVods, quillText,
+const { slugOf, slugText, idOfSlug, fromLink, describeRequest, categoryOf, parseGames, parseBeamLive, ownViewers, parseBeamProfile, beamSocials, beamVods, quillText,
   avatarUrl, bannerUrl, multiByCh, whoFrom, modChannels, isLoginCookie } = beam;
 const { stubCtx, answer } = require('../stub-ctx');
 
@@ -43,6 +43,7 @@ test('requests to it in words (Settings › Developer)', () => {
   assert.equal(d('https://beamstream.gg/api/main/api/v1/channels/multi-followers'), 'follower counts');
   assert.equal(d('https://beamstream.gg/api/main/api/v1/channels/multi'), 'many channels at once');
   assert.equal(d('https://beamstream.gg/api/main/api/v1/channel/5/videos'), 'past broadcasts');
+  assert.equal(d('https://beamstream.gg/api/main/api/v1/channel/5/viewers-breakdown'), 'who\'s watching, by site');
   assert.equal(d('https://beamstream.gg/api/main/api/v1/channel/nightowl'), 'a channel (its live stream)');
   assert.equal(d('https://beamstream.gg/api/main/api/v1/channel'), 'your own channel (your name)');
   assert.equal(d('https://beamstream.gg/api/main/api/v1/auth/user'), 'whether you\'re signed in');
@@ -63,6 +64,15 @@ test('a channel\'s answer: live (its game\'s name, or its category), offline, no
   assert.deepEqual([categoryOf({ category: 'just_chatting' }), categoryOf({ gameId: 5 }, {}), categoryOf({ gameId: 5, category: 'music' }, {}), categoryOf({})], ['Just chatting', '', 'Music', '']);
   assert.deepEqual(parseGames({ 1: { id: 1, name: 'Thief II' }, 2: { id: 2 }, x: null }), { 1: 'Thief II' });
   assert.deepEqual(parseGames(null), {});
+});
+
+test('who\'s watching, by site: Beam\'s own (internal and beam), not those on the other sites it streams to', () => {
+  assert.equal(ownViewers({ internal: 1, velora: 1, kick: 145, twitch: 6 }), 1);
+  assert.equal(ownViewers({ sources: { internal: 3, beam: 2, kick: 9 } }), 5, 'under sources');
+  assert.equal(ownViewers({ kick: 40 }), 0, 'nobody on Beam itself');
+  assert.equal(ownViewers({}), 0);
+  assert.equal(ownViewers({ internal: 'x' }), 0);
+  for (const d of [null, undefined, 'x', 5, []]) assert.equal(ownViewers(d), null, String(d));
 });
 
 test('a profile: name, pictures, words, links, followers, live stream, its chat\'s modes and past broadcasts', () => {
@@ -118,9 +128,10 @@ function beamWith(answers, over = {}) {
 
 test('one channel: live (its game\'s name asked once), offline, missing, unreadable', async () => {
   const { a, rec } = beamWith({ '/channel/nightowl': answer({ json: CHANNEL }), '/digest?id=348187': answer({ json: { 348187: { id: 348187, name: 'Owl Simulator' } } }),
+    [`/channel/${CHANNEL.id}/viewers-breakdown`]: answer({ json: { internal: 4, kick: 50, twitch: 7 } }),
     [`/channel/beamstreamgg%2F${OLD}`]: answer({ json: { ...CHANNEL, name: 'Older', liveStream: null } }), '/channel/broken': answer({ status: 500 }) });
   const r = await a.liveOne('bm:nightowl');
-  assert.deepEqual([r.live, r.category, r.name, r.viewers], [true, 'Owl Simulator', 'NightOwl', 61]);
+  assert.deepEqual([r.live, r.category, r.name, r.viewers], [true, 'Owl Simulator', 'NightOwl', 4], 'Beam\'s own viewers, not its stream\'s 61 on every site');
   assert.equal(rec.fetched[0].url, 'https://beamstream.gg/api/main/api/v1/channel/nightowl');
   await a.liveOne('bm:nightowl');
   assert.equal(rec.fetched.filter(f => f.url.includes('digest')).length, 1, 'a game\'s name is kept');
@@ -129,21 +140,28 @@ test('one channel: live (its game\'s name asked once), offline, missing, unreada
   assert.equal(await a.liveOne('bm:broken'), null);
   assert.equal(await beamWith({}, { pageFetch: () => { throw new Error('offline'); } }).a.liveOne('bm:nightowl'), null);
   const noGames = beamWith({ '/channel/nightowl': answer({ json: CHANNEL }), '/digest': new Error('offline') });
-  assert.equal((await noGames.a.liveOne('bm:nightowl')).category, '', 'its game\'s name unread: none');
+  assert.deepEqual([(await noGames.a.liveOne('bm:nightowl')).category, (await noGames.a.liveOne('bm:nightowl')).viewers], ['', null], 'its game\'s name and who\'s watching unread: none');
+  assert.equal(noGames.rec.fetched.filter(f => f.url.includes('viewers-breakdown')).length, 2);
 });
 
 test('many channels at once: their channels by slug, then their live streams by number; one it didn\'t answer for is asked on its own', async () => {
   const many = Array.from({ length: 101 }, (_, i) => 'bm:owl' + i);
   const multi = (url, opts) => answer({ json: JSON.parse(opts.body).slugs.filter(s => s !== 'gone').map((s, i) => ({ id: String(1000 + i), name: s.toUpperCase(), slug: s })) });
   const streams = (url, opts) => answer({ json: Object.fromEntries(JSON.parse(opts.body).ids.map(id => [id, id === '1000' ? { ...STREAM, gameId: null, category: 'music' } : null])) });
-  const { a, rec } = beamWith({ '/channels/multi': multi, '/channels/multi-live-streams': streams });
+  const { a, rec } = beamWith({ '/channels/multi': multi, '/channels/multi-live-streams': streams, '/channel/1000/viewers-breakdown': answer({ json: { internal: 2, kick: 59 } }) });
   const r = await a.liveBatch(['bm:nightowl', 'bm:g:' + OLD, 'bm:gone']);
-  assert.deepEqual(r.results.map(([ch, x]) => [ch, x.live, x.category, x.name]), [['bm:nightowl', true, 'Music', 'NIGHTOWL'], ['bm:g:' + OLD, false, '', ('beamstreamgg/' + OLD).toUpperCase()]]);
+  assert.deepEqual(r.results.map(([ch, x]) => [ch, x.live, x.category, x.name, x.viewers]), [['bm:nightowl', true, 'Music', 'NIGHTOWL', 2], ['bm:g:' + OLD, false, '', ('beamstreamgg/' + OLD).toUpperCase(), null]]);
+  assert.deepEqual(rec.fetched.filter(f => f.url.includes('viewers-breakdown')).map(f => f.url), ['https://beamstream.gg/api/main/api/v1/channel/1000/viewers-breakdown'], 'only the live one\'s');
   assert.deepEqual(r.rest, ['bm:gone']);
   assert.deepEqual(JSON.parse(rec.fetched[0].opts.body), { slugs: ['nightowl', 'beamstreamgg/' + OLD, 'gone'] });
   assert.equal(rec.fetched[0].opts.method, 'POST');
-  const big = await a.liveBatch(many);
-  assert.deepEqual([big.results.length, big.rest.length], [101, 0], 'a hundred a question');
+  const allLive = (url, opts) => answer({ json: Object.fromEntries(JSON.parse(opts.body).ids.map(id => [id, { ...STREAM, gameId: null }])) });
+  let at = 0, most = 0;
+  const slow = () => { at++; most = Math.max(most, at); return new Promise(r => setTimeout(() => { at--; r(answer({ json: { internal: 1 } })); }, 1)); };
+  const { a: busy } = beamWith({ '/channels/multi': multi, '/channels/multi-live-streams': allLive, '/viewers-breakdown': slow });
+  const big = await busy.liveBatch(many);
+  assert.deepEqual([big.results.length, big.rest.length, big.results.every(([, x]) => x.live && x.viewers === 1)], [101, 0, true], 'a hundred a question');
+  assert.equal(most, 6, 'who\'s watching asked six at a time');
   const { a: partial } = beamWith({ '/channels/multi': multi, '/channels/multi-live-streams': answer({ json: {} }) });
   assert.deepEqual((await partial.liveBatch(['bm:nightowl'])).rest, ['bm:nightowl'], 'its live streams\' answer without it');
   const { a: down } = beamWith({ '/channels/multi': answer({ status: 500 }) });
@@ -261,9 +279,21 @@ test('a profile: its channel, followers, chat and past broadcasts; missing; unre
   const id = CHANNEL.id;
   const { a } = beamWith({ '/channel/nightowl': answer({ json: CHANNEL }), '/channels/multi-followers': answer({ json: { [id]: 209 } }),
     [`/rooms/${id}`]: answer({ json: { restrictions: { slowModeSeconds: 30 } } }), [`/channel/${id}/videos`]: answer({ json: [VOD] }),
-    '/digest': answer({ json: { 348187: { id: 348187, name: 'Owl Simulator' } } }) });
+    '/digest': answer({ json: { 348187: { id: 348187, name: 'Owl Simulator' } } }), [`/channel/${id}/viewers-breakdown`]: answer({ json: { internal: 8, twitch: 3 } }) });
   const p = await a.profile('bm:nightowl');
-  assert.deepEqual([p.followers, p.chat.slowSeconds, p.vods.length, p.live.category], [209, 30, 1, 'Owl Simulator']);
+  assert.deepEqual([p.followers, p.chat.slowSeconds, p.vods.length, p.live.category, p.live.viewers], [209, 30, 1, 'Owl Simulator', 8]);
+  assert.equal('following' in p, false, 'signed out: whether you follow them not asked');
+  const follows = ids => ({ '/channel/nightowl': answer({ json: CHANNEL }), '/followed-channel-ids': ids });
+  const yes = await beamWith(follows(answer({ json: ['5', id] })), { cookies: [LOGIN] }).a.profile('bm:nightowl');
+  assert.deepEqual([yes.following, yes.loggedIn], [{ since: null }, true], 'you follow them');
+  const no = await beamWith(follows(answer({ json: ['5'] })), { cookies: [LOGIN] }).a.profile('bm:nightowl');
+  assert.deepEqual([no.following, no.loggedIn], [false, true]);
+  const out = await beamWith(follows(answer({ status: 401 })), { cookies: [LOGIN] }).a.profile('bm:nightowl');
+  assert.deepEqual([out.following, out.loggedIn], [undefined, false], 'Beam has signed the app out');
+  for (const a2 of [answer({ status: 500 }), new Error('offline')]) {
+    const x = await beamWith(follows(a2), { cookies: [LOGIN] }).a.profile('bm:nightowl');
+    assert.deepEqual([x.following, x.loggedIn], [undefined, undefined], 'unread: can\'t tell');
+  }
   const thin = await beamWith({ '/channel/nightowl': answer({ json: { ...CHANNEL, liveStream: null } }), '/channels/multi-followers': new Error('offline') }).a.profile('bm:nightowl');
   assert.deepEqual([thin.followers, thin.chat, thin.vods, thin.live], [null, null, [], null], 'its other answers missing');
   assert.deepEqual(await a.profile('bm:gone'), { missing: true });

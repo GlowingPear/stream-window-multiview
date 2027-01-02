@@ -1,7 +1,8 @@
 // Beam's main-process side (what every site module gives: sites/index.js). Its public API answers without a login:
 // a channel (/api/main/api/v1/channel/<name, uuid or beamstreamgg%2F<uuid>>) with its live stream, many channels at once
 // (/channels/multi, by their names), their live streams (/channels/multi-live-streams, by their numbers) and followers
-// (/channels/multi-followers), a channel's past broadcasts (/channel/<number>/videos), and the games its streams are of
+// (/channels/multi-followers), who's watching a channel by where they watch (/channel/<number>/viewers-breakdown: a
+// live stream's viewers count everyone on every site it's streamed to, so the app shows Beam's own), a channel's past broadcasts (/channel/<number>/videos), and the games its streams are of
 // (games.beamstream.gg/digest). With your login: who you are (/auth/user, and your own channel: /channel), the channels
 // you follow (/followed-channel-ids) and the chats you moderate (/api/chat/api/v1/moderators/me).
 // The top half is plain logic (tested on its own); create() below wires it into the app.
@@ -59,6 +60,14 @@ function liveInfo(ls, name, games) {
     live: !!ls, title: ls ? str(ls.title) : '', viewers: ls ? num(ls.viewers) : null, category: ls ? categoryOf(ls, games) : '',
     startedAt: ls ? num(ls.startedAt) : null, name, checked: Date.now()
   };
+}
+// Who's watching a channel, by where they watch (/channel/<number>/viewers-breakdown: { internal, kick, twitch, … },
+// or those under sources), -> how many watch on Beam itself (Beam's own page names internal and beam "BEAM"), or null
+// when it isn't one. A live stream's own viewers are everyone watching on every site Beam streams it to.
+function ownViewers(d) {
+  const s = d && typeof d === 'object' && d.sources && typeof d.sources === 'object' ? d.sources : d;
+  if (!s || typeof s !== 'object' || Array.isArray(s)) return null;
+  return ['internal', 'beam'].reduce((n, k) => n + (num(s[k]) || 0), 0);
 }
 // A channel's answer (/channel/<slug>) -> its live info, or null when it isn't one
 function parseBeamLive(d, ch, games) {
@@ -123,6 +132,7 @@ function describeRequest(u) {
   if (/^\/channels\/multi-followers$/.test(p)) return 'follower counts';
   if (/^\/channels\/multi$/.test(p)) return 'many channels at once';
   if (/^\/channel\/[^/]+\/videos$/.test(p)) return 'past broadcasts';
+  if (/^\/channel\/[^/]+\/viewers-breakdown$/.test(p)) return 'who\'s watching, by site';
   if (/^\/channel\/[^/]+$/.test(p)) return 'a channel (its live stream)';
   if (p === '/channel') return 'your own channel (your name)';
   if (p === '/auth/user') return 'whether you\'re signed in';
@@ -157,6 +167,18 @@ function create(ctx) {
     return Object.fromEntries(ids.filter(x => x != null).map(id => [id, games.get(String(id)) || '']));
   }
 
+  // Beam's own viewers of live channels (ownViewers): each live info's viewers, asked a few at a time; unread: none
+  // (its stream's number is everyone's on every site). [[info, channel number]] -> the same infos
+  async function ownOf(list) {
+    const live = list.filter(([x, id]) => x && x.live && id);
+    for (let i = 0; i < live.length; i += 6) {
+      await Promise.all(live.slice(i, i + 6).map(async ([x, id]) => {
+        x.viewers = ownViewers(await get(`${API}/channel/${id}/viewers-breakdown`).then(json).catch(() => null));
+      }));
+    }
+    return list.map(([x]) => x);
+  }
+
   // One channel: is it live (404: Beam has no such channel)
   async function channelOf(ch) {
     const r = await get(`${API}/channel/${slugOf(ch)}`);
@@ -168,7 +190,8 @@ function create(ctx) {
       const d = await channelOf(ch);
       if (!d || d.missing) return d;
       const ls = d.liveStream;
-      return parseBeamLive(d, ch, ls && ls.gameId != null ? await gameNames([ls.gameId]) : {});
+      const [x] = await ownOf([[parseBeamLive(d, ch, ls && ls.gameId != null ? await gameNames([ls.gameId]) : {}), d.id]]);
+      return x;
     } catch { return null; }
   }
   // Many at once: their channels by name (up to 100 a question), then those channels' live streams by number. One it
@@ -185,11 +208,14 @@ function create(ctx) {
       } catch {}
       if (!byCh || !streams || typeof streams !== 'object') { rest.push(...part); continue; }
       const g = await gameNames(Object.values(streams).filter(Boolean).map(s => s.gameId).filter(x => x != null));
+      const got = [];
       for (const c of part) {
         const d = byCh.get(c);
         if (!d || !(String(d.id) in streams)) { rest.push(c); continue; }
-        results.push([c, liveInfo(streams[d.id] || null, str(d.name || d.slug), g)]);
+        got.push([c, liveInfo(streams[d.id] || null, str(d.name || d.slug), g), String(d.id)]);
       }
+      await ownOf(got.map(([, x, id]) => [x, id]));
+      results.push(...got.map(([c, x]) => [c, x]));
     }
     return { results, rest };
   }
@@ -276,18 +302,30 @@ function create(ctx) {
     }
   }
 
-  /* a streamer's profile: their channel, followers, chat settings and past broadcasts */
+  /* a streamer's profile: their channel, followers, chat settings, past broadcasts, who's watching on Beam and whether you follow them */
   async function profile(ch) {
     const d = await channelOf(ch).catch(() => null);
     if (!d || d.missing) return d;
     const id = String(d.id);
-    const [fol, room, vods] = await Promise.all([
+    const [fol, room, vods, watching] = await Promise.all([
       post(`${API}/channels/multi-followers`, { ids: [id] }).then(json).catch(() => null),
       get(`${BM}/api/chat/api/v1/rooms/${id}`).then(json).catch(() => null),
-      get(`${API}/channel/${id}/videos`).then(json).catch(() => null)
+      get(`${API}/channel/${id}/videos`).then(json).catch(() => null),
+      d.liveStream ? get(`${API}/channel/${id}/viewers-breakdown`).then(json).catch(() => null) : null
     ]);
     const ids = [d.liveStream && d.liveStream.gameId, ...(Array.isArray(vods) ? vods.map(v => v && v.data && v.data.gameId) : [])].filter(x => x != null);
-    return parseBeamProfile(d, ch, { followers: fol && fol[id], room, vods, games: ids.length ? await gameNames(ids) : {} });
+    const p = parseBeamProfile(d, ch, { followers: fol && fol[id], room, vods, games: ids.length ? await gameNames(ids) : {} });
+    if (p && p.live) p.live.viewers = ownViewers(watching);   // (Beam's own, as in its live check)
+    // whether you follow them: the channels you follow, with your login (signed out: not asked)
+    if (p && (await signedIn())) {
+      try {
+        const r = await mine(`${API}/followed-channel-ids`);
+        const ids = r.ok ? await r.json() : null;
+        if (r.status === 401 || r.status === 403) p.loggedIn = false;
+        else if (Array.isArray(ids)) { p.following = ids.map(String).includes(id) ? { since: null } : false; p.loggedIn = true; }
+      } catch {}
+    }
+    return p;
   }
 
   return new SiteAdapter({
@@ -306,5 +344,5 @@ function create(ctx) {
   });
 }
 
-module.exports = { create, describeRequest, fromLink, slugOf, slugText, idOfSlug, categoryOf, parseGames, parseBeamLive, parseBeamProfile, beamSocials, beamVods,
+module.exports = { create, describeRequest, fromLink, slugOf, slugText, idOfSlug, categoryOf, parseGames, parseBeamLive, ownViewers, parseBeamProfile, beamSocials, beamVods,
   quillText, avatarUrl, bannerUrl, multiByCh, whoFrom, modChannels, isLoginCookie, liveInfo };
