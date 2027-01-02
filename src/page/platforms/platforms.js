@@ -28,6 +28,27 @@ let sitesOn = null;           // (read on first use)
 const choices = () => sitesOn || (sitesOn = (o => (o && typeof o === 'object' && !Array.isArray(o) ? o : {}))(settings.json(SITES_ON, {})));
 const startsOn = id => !!SmvSites.byId[id] && !SmvSites.byId[id].off;
 const siteOn = id => !!PLATFORMS[id] && (typeof choices()[id] === 'boolean' ? choices()[id] : startsOn(id));
+/* A site that started on in earlier versions and now starts off (its wasOn in the shared list) stays on for an install
+   that already uses it: its channels saved, linked or open, or your name there set. Asked once on each computer
+   (sitesKept: the sites asked about), as the page starts, so switching it off afterwards stays off. */
+const SITES_KEPT = 'sitesKept';
+const IN_USE = ['saved', 'streamers', 'chanOpts', 'v1', 'streams.v1', 'lastSession'];   // (saved settings that hold channels)
+const stringsIn = (v, out) => { if (typeof v === 'string') out.add(v); else if (v && typeof v === 'object') Object.entries(v).forEach(([k, x]) => { out.add(k); stringsIn(x, out); }); return out; };
+function keepSitesInUse(){
+  const asked = settings.json(SITES_KEPT, []), done = new Set(Array.isArray(asked) ? asked : []);
+  const todo = SmvSites.SITES.filter(s => s.wasOn && !done.has(s.id));
+  if (!todo.length) return;
+  const seen = new Set();
+  IN_USE.forEach(k => stringsIn(settings.json(k, null), seen));
+  const next = { ...choices() };
+  todo.forEach(s => {
+    const used = [...seen].some(x => s.ids.some(re => re.test(x))) || !!settings.text('my' + s.name.replace(/\W/g, '')).trim();
+    if (used && typeof next[s.id] !== 'boolean') next[s.id] = true;
+    done.add(s.id);
+  });
+  if (Object.keys(next).length !== Object.keys(choices()).length){ sitesOn = next; settings.set(SITES_ON, next); }
+  settings.set(SITES_KEPT, [...done]);
+}
 // whether a channel's site is on
 const chOn = ch => siteOn(platOf(ch));
 /* Settings › Sites: the order the sites show in, everywhere the page lists or names them. sitesOrder: their ids, only
@@ -376,6 +397,7 @@ function setWatchSignedIn(p, on){
 
 // What this part does as the page starts (app.js runs each part's init(), in the order it lists).
 function init(){
+  keepSitesInUse();
   DEFAULT_SITE = PLATFORMS[defaultSiteId()];
   PLAT_NAME = Object.fromEntries(Object.values(PLATFORMS).map(p => [p.id, p.name]));
   fillSiteNames();

@@ -33,6 +33,8 @@ test.before(async () => {
   win.setDefaultTimeout(15000);   // a failed step fails its test instead of waiting forever
   win.on('pageerror', e => pageErrors.push(e.message));
   await win.waitForSelector('#loginBtn:not([hidden])');
+  // Rumble starts off now: these tests are of the four older sites on (as a change from the other window would switch it)
+  await win.evaluate(() => { const v = '{"rumble":true}'; localStorage.setItem('kickMultiview.sitesOn', v); dispatchEvent(new StorageEvent('storage', { key: 'kickMultiview.sitesOn', newValue: v })); });
   started = Date.now();
 });
 test.after(async () => {

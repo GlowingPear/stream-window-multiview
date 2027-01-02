@@ -23,8 +23,9 @@ test('the seven sites, in order, each with what both sides read', () => {
   assert.equal(new Set(S.SITES.map(s => s.prefix)).size, S.SITES.length, 'each site has a prefix of its own');
 });
 
-test('the sites that start switched off (Settings › Sites): the three newest', () => {
-  assert.deepEqual(S.SITES.filter(s => s.off).map(s => s.id), ['velora', 'antislave', 'beam']);
+test('the sites that start switched off (Settings › Sites): Rumble and the three newest; Rumble started on before (an install that uses it keeps it)', () => {
+  assert.deepEqual(S.SITES.filter(s => s.off).map(s => s.id), ['rumble', 'velora', 'antislave', 'beam']);
+  assert.deepEqual(S.SITES.filter(s => s.wasOn).map(s => s.id), ['rumble']);
 });
 
 test('Velora, Antislave and Beam ids; Beam\'s channels without a name are at their uuid, older ones at beamstreamgg/<uuid>', () => {

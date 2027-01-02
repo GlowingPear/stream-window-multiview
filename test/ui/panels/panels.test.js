@@ -497,6 +497,7 @@ test('Channels: with nothing saved, suggestions still show', async t => {
 
 test('Channels: a name the site has as another kind of channel opens that one (a Rumble user\'s page for a name without a channel page)', async t => {
   const page = await openApp(t, { init: () => {
+    try { localStorage.setItem('kickMultiview.sitesOn', '{"rumble":true}'); } catch {}
     window.asked = [];
     window.kmv = { channelExists: ch => { window.asked.push(ch); return Promise.resolve(ch === 'ru:pip' ? { use: 'ru:u:pip' } : 'yes'); } };
   } });

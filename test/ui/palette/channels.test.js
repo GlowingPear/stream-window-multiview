@@ -101,7 +101,7 @@ test('the same name on two sites: the best one big (saved before open), the othe
 
 test('a saved channel named by the start of its name stays big when a site finds the name typed; the found one is a row under it', async t => {
   const page = await openApp(t, { init: () => {
-    try { localStorage.setItem('kickMultiview.saved', JSON.stringify(['sampleplays'])); } catch {}
+    try { localStorage.setItem('kickMultiview.saved', JSON.stringify(['sampleplays'])); localStorage.setItem('kickMultiview.sitesOn', '{"rumble":true}'); } catch {}   // (all four sites on)
     window.kmv = { profileLookup: q => new Promise(r => setTimeout(() => r(q === 'sample' ? [{ ch: 'tw:sample', name: 'sample' }] : []), 100)) };
   } });
   await find(page, 'sample');
@@ -170,6 +170,7 @@ test('a pasted link: that channel first, to open; a YouTube channel that isn\'t 
 
 test('a name nobody saved: “Open … as a channel” with K / T / Y (Tab: the next site) while the sites are asked; found, its big row', async t => {
   const page = await openApp(t, { init: () => {
+    try { localStorage.setItem('kickMultiview.sitesOn', '{"rumble":true}'); } catch {}   // (all four sites on)
     window.asked = [];
     window.kmv = { profileLookup: q => { window.asked.push(q); return new Promise(r => setTimeout(() => r(q === 'qvbrandy' ? [{ ch: 'tw:qvbrandy', name: 'Qvbrandy', live: { viewers: 214, title: 'Hello' } }] : []), 100)); } };
   } });

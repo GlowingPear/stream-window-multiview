@@ -22,7 +22,7 @@ order: 3
   - Velora: `velora.tv/name` or `ve:name`
   - Antislave: `antislave.com/name` or `as:name`
   - Beam: `beamstream.gg/name` or `bm:name`, or a channel's link with a long id in place of its name (its window shows the channel's name once Beam says it)
-- Velora, Antislave and Beam start switched off: turn them on in **Settings › Sites** first. A link to a site that's off offers **Turn on** in the box. Any site can be switched off there, and its saved channels wait for it.
+- Rumble, Velora, Antislave and Beam start switched off (a copy that already used Rumble keeps it on): turn them on in **Settings › Sites** first. A link to a site that's off offers **Turn on** in the box. Any site can be switched off there, and its saved channels wait for it.
 - The dropdown in the box picks Stream + chat, Stream only or Chat only. It also applies when you click a saved channel.
 - If a YouTube or Rumble channel isn't live, its window says so, checks again every 2 minutes and has a **Check now** button.
 - Window dots show the site: Kick green, Twitch purple, YouTube red, Rumble light green, Velora gold, Antislave red, Beam blue.

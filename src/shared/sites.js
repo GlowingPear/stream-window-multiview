@@ -20,7 +20,8 @@
   // for none; kinds: the ids with a kind after the prefix ("ru:u:"), left out of the channel's name there (bare), null
   // for none;
   // home: a channel's page is home + its name there (lower case); off: it starts switched off (Settings › Sites: every
-  // site can be switched off, and these ones start that way).
+  // site can be switched off, and these ones start that way); wasOn: it started on in earlier versions, so an install that
+  // already uses it keeps it on (platforms/platforms.js).
   const SITES = [
     { id: 'kick', name: 'Kick', letter: 'K', prefix: '', partition: 'persist:kick', hosts: ['kick.com'], signIn: [], home: 'https://kick.com/',
       ids: [/^[a-z0-9_-]{1,40}$/i], video: null, keepCase: null, kinds: null },
@@ -30,7 +31,8 @@
       signIn: ['google.com'], home: 'https://www.youtube.com/', ids: [/^yt:@[\w.\-]{1,100}$/, /^yt:c:UC[\w-]{10,40}$/, /^yt:v:[\w-]{11}$/],
       video: /^yt:v:/, keepCase: /^yt:(v|c):/i, kinds: null },
     { id: 'rumble', name: 'Rumble', letter: 'R', prefix: 'ru:', partition: 'persist:rumble', hosts: ['rumble.com'], signIn: [], home: 'https://rumble.com/c/',
-      ids: [/^ru:[a-z0-9_.-]{1,60}$/, /^ru:u:[a-z0-9_.-]{1,60}$/, /^ru:v:v[a-z0-9]{3,12}$/], video: /^ru:v:/, keepCase: null, kinds: /^ru:(u|v):/ },
+      ids: [/^ru:[a-z0-9_.-]{1,60}$/, /^ru:u:[a-z0-9_.-]{1,60}$/, /^ru:v:v[a-z0-9]{3,12}$/], video: /^ru:v:/, keepCase: null, kinds: /^ru:(u|v):/,
+      off: true, wasOn: true },
     // (off until you turn them on: Settings › Sites)
     { id: 'velora', name: 'Velora', letter: 'V', prefix: 've:', partition: 'persist:velora', hosts: ['velora.tv'], signIn: [], home: 'https://www.velora.tv/',
       ids: [/^ve:[a-z0-9_.-]{1,40}$/], video: null, keepCase: null, kinds: null, off: true },

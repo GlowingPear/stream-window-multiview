@@ -15,7 +15,7 @@ const rowIds = page => page.$$eval('#sitesList .sites-row', rs => rs.map(r => r.
 const START = ['kick', 'twitch', 'youtube', 'rumble', 'velora', 'antislave', 'beam'];
 
 test('dragging a site puts it in its new place everywhere, saved; Reset puts the app\'s own order back', async t => {
-  const page = await openApp(t, { init: seed({ intro: JSON.stringify({ done: true, tips: true }), sitesOn: JSON.stringify({ velora: true }) }) });
+  const page = await openApp(t, { init: seed({ intro: JSON.stringify({ done: true, tips: true }), sitesOn: JSON.stringify({ velora: true, rumble: true }) }) });
   await page.evaluate(() => window.openSettings('sites'));
   assert.deepEqual(await rowIds(page), START);
   assert.equal(await page.isDisabled('#sitesReset'), true, 'in the app\'s own order: nothing to reset');
@@ -51,7 +51,7 @@ test('dragging a site puts it in its new place everywhere, saved; Reset puts the
 });
 
 test('Alt+↑ / Alt+↓ on a site\'s switch moves it a place (the focus stays on it); and from the search box', async t => {
-  const page = await openApp(t, { init: seed({ intro: JSON.stringify({ done: true, tips: true }) }) });
+  const page = await openApp(t, { init: seed({ intro: JSON.stringify({ done: true, tips: true }), sitesOn: JSON.stringify({ rumble: true }) }) });
   await page.evaluate(() => window.openSettings('sites'));
   await page.focus('#siteOn-rumble');
   await page.keyboard.press('Alt+ArrowUp');
@@ -83,7 +83,7 @@ test('Alt+↑ / Alt+↓ on a site\'s switch moves it a place (the focus stays on
 });
 
 test('an order set in the other window, or on another computer, is taken straight away; a site it doesn\'t know goes in at its own place', async t => {
-  const page = await openApp(t, { init: seed({ intro: JSON.stringify({ done: true, tips: true }), sitesOn: JSON.stringify({ beam: true }) }) });
+  const page = await openApp(t, { init: seed({ intro: JSON.stringify({ done: true, tips: true }), sitesOn: JSON.stringify({ beam: true, rumble: true }) }) });
   await page.evaluate(() => window.openSettings('sites'));
   await page.evaluate(() => {
     localStorage.setItem('kickMultiview.sitesOrder', JSON.stringify(['beam', 'youtube', 'kick', 'nosuchsite', 'beam']));   // (from an older copy: not every site, one it doesn't know, one twice)

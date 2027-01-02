@@ -16,6 +16,7 @@ const SETTING_NAMES = new Set([
   'quality', 'qualityFit', 'qualityHidden',
   // Settings › Sites: the sites you switched on or off, and the order they show in (platforms/platforms.js)
   'sitesOn', 'sitesOrder',
+  'sitesKept',             // the sites that now start off whose use this computer was asked about once (platforms/platforms.js)
   // channels
   'saved', 'savedTab', 'autoOpen', 'notifyAll', 'notifyOff', 'chNames', 'ytNames', 'watchSignedIn', 'watchAnyway',
   'chanOpts',              // Channel settings of a channel that isn't linked: its chat bots, its ALL tab, its streams' quality (platforms/linked.js)
@@ -77,7 +78,7 @@ const SYNCED = new Set([
   'startMuted', 'autoPause', 'snap', 'quality', 'qualityFit', 'qualityHidden'
 ]);
 const NOT_SYNCED = new Set([
-  'v1', 'streams.v1', 'popped', 'popPartial', 'lastLayout', 'streams.lastLayout', 'cols', 'colOrder', 'linked', 'featured', 'sideCols', 'pageStep',
+  'v1', 'streams.v1', 'sitesKept', 'popped', 'popPartial', 'lastLayout', 'streams.lastLayout', 'cols', 'colOrder', 'linked', 'featured', 'sideCols', 'pageStep',
   'switchMode', 'monitors', 'switchRect', 'layoutLocked', 'focusOnly', 'autoFit', 'game', 'chatZoom', 'chatBlowup', 'chatBlowSize',
   'stageCh', 'stageSplit', 'stageZoom', 'railCh', 'railZoom', 'lastSession', 'presets',
   'accounts', 'account', 'link.peardrops', 'link.kickAuto', 'link.kickBefore', 'link.widget', 'link.dailyReward',
