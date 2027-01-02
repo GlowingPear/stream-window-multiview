@@ -117,8 +117,8 @@ function botsChanged(){
   feeds.forEach(f => f.msgs.forEach(m => { if (m.kind !== 'message') return; const b = isBot(m); if (b !== !!m.bot){ m.bot = b; any = true; } }));
   if (any) redrawAll();
 }
-// A line one chat relays from the streamer's chat on another site (Beam's and Antislave's carry the streamer's Kick
-// and Twitch chat): left out when ALL reads that site's chat itself, which has its real id, badges and mod actions
+// A line one chat relays from the streamer's chat on another site (Antislave's carries the streamer's Kick and
+// Twitch chat): left out when ALL reads that site's chat itself, which has its real id, badges and mod actions
 const relayedHere = (w, m) => { const from = (m.kind === 'message' || m.kind === 'event') && (m.relaySite || m.relay);
   return !!from && from !== m.site && !!PLATFORMS[from] && tabChannels(w).some(c => platOf(c) === from); };
 // shown: the messages the chat already showed as ALL started reading it (shownAgent): put in among the others by time
