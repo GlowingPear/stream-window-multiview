@@ -27,11 +27,12 @@ function roleNames(m){
 const veloraBadges = m => badgeKinds(roleNames(m));
 // Its badges' pictures, as its own chat shows them: its badges in order of their priority (its roles', the sub badge, then
 // its event and team badges by theirs; five at most), of which a line shows three at most: a staff badge or the
-// broadcaster's, else a moderator's; the sub badge; and one of the rest (its chat turns through those every few seconds,
-// and shows them all on a hover: the one ALL shows names the others in its tip). A role's picture is ALL's own (set),
-// the rest their own. A row's badges come with their pictures. None: nothing (ALL draws its own for the badges it knows)
+// broadcaster's, else a moderator's; the sub badge; and one of the rest, turning through them every few seconds (ALL's
+// { turn: [pictures] }, its tip naming them all). Its roles' pictures are its own (ROLE_PIC); a sub badge without a
+// picture is ALL's (set). A row's badges come with their pictures. None: nothing (ALL draws its own for the badges it knows)
 const ROLE_PRI = { broadcaster: 0, owner: 0, moderator: 10, vip: 30, subscriber: 35 };
-const ROLE_PIC = { broadcaster: 'Broadcaster', moderator: 'Moderator', vip: 'VIP', subscriber: 'Subscriber' };
+const ROLE_PIC = { broadcaster: ['Broadcaster', 'StreamerBroadcasterBadge.png?v=20260922'], moderator: ['Moderator', 'ModeratorModBadge.png?v=20260922'],
+  vip: ['VIP', 'VIPBadge.png?v=20260922'] };   // (its chat's own, www.velora.tv/velora-badges/…)
 const priOf = (id, p) => (Number.isFinite(p) && p !== null ? p : ROLE_PRI[id] ?? 120);
 // its chat's order for the rest: a staff badge's priority, then the broadcaster's, a moderator's, the sub badge, events, teams
 const restRank = b => (b.pri <= 4 && b.id !== 'broadcaster' ? b.pri : b.id === 'broadcaster' ? 10 : b.id === 'moderator' ? 11 : b.id === 'subscriber' ? 12
@@ -43,7 +44,7 @@ function veloraPics(m){
     all = list.map(b => { const id = str(b && (b.id || b.slug)).toLowerCase(); return b && picUrl(b.url) ? { id, pri: priOf(id, typeof b.priority === 'number' ? b.priority : null), pic: { url: picUrl(b.url), title: str(b.label || b.id) } } : null; });
   else {
     const roles = roleNames(m), has = r => roles.includes(r), sb = m.subscriptionBadge;
-    const role = id => ({ id, pri: ROLE_PRI[id], pic: { set: id, v: '1', title: ROLE_PIC[id] } });
+    const role = id => ({ id, pri: ROLE_PRI[id], pic: ROLE_PIC[id] ? { url: picUrl('/velora-badges/' + ROLE_PIC[id][1]), title: ROLE_PIC[id][0] } : { set: id, v: '1', title: 'Subscriber' } });
     all = [
       has('owner') || has('broadcaster') ? role('broadcaster') : has('moderator') ? role('moderator') : null,
       has('vip') ? role('vip') : null,
@@ -56,7 +57,8 @@ function veloraPics(m){
     .map((b, k) => ({ ...b, k }));
   const lead = all.find(b => b.pri <= 4) || all.find(b => b.id === 'moderator'), sub = all.find(b => b.id === 'subscriber');
   const rest = all.filter(b => b !== lead && b !== sub).sort((a, b) => restRank(a) - restRank(b) || a.k - b.k);
-  const one = rest[0] && (rest.length > 1 ? { ...rest[0].pic, title: `${rest[0].pic.title || 'Badge'} (also ${rest.slice(1).map(b => b.pic.title || 'a badge').join(', ')})` } : rest[0].pic);
+  const turn = rest.map(b => b.pic).filter(p => p.url);
+  const one = turn.length > 1 ? { turn, title: turn.map(p => p.title || 'Badge').join(' · ') } : rest[0] && rest[0].pic;
   const pics = [lead && lead.pic, sub && sub.pic, one].filter(Boolean);
   return pics.length ? { pics } : {};
 }

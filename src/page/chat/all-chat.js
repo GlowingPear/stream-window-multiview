@@ -703,6 +703,7 @@ function badgeEls(m){
   if (!m.pics) return m.badges.map(badgeIcon);
   const got = badgePics.get(m.ch) || {}, kick = got.kick, own = (!m.from && got.twitch) || {}, out = [], icons = new Set();   // (another channel's in a shared chat: its sub badges aren't this channel's)
   m.pics.forEach(p => {
+    if (Array.isArray(p.turn)) return out.push(turningBadge(p));
     let pic = p.url ? p : null;
     if (!pic && chatHas(m.site).globalBadges){ const b = own[p.set + '/' + p.v] || (twBadges && twBadges[p.set + '/' + p.v]); if (b) pic = { url: b.url, title: twitchTip(p, b.title) }; }   // (the channel's sub and bits badges first)
     const ytIcon = chatHas(m.site).look && !p.url && ytLook && ytLook.icons[p.set];   // (as its chat draws it: a moderator's shield)
@@ -716,6 +717,18 @@ function badgeEls(m){
     if (k && !icons.has(k)){ icons.add(k); const i = badgeIcon(k); if (p.title) i.title = p.title; out.push(i); }
   });
   return out;
+}
+// A badge's place that takes turns between several (Velora's: its chat turns through a line's other badges every few
+// seconds): one shown at a time, every line's in step (badgeTurn, moved on by turnBadges), its tip naming them all
+let badgeTurn = 0;
+const turningBadge = p => element('span', { class: 'al-brot', title: p.title || '' }, ...p.turn.slice(0, 8).map((x, i, all) =>
+  element('img', { class: 'al-bi' + (i === badgeTurn % all.length ? ' on' : ''), src: x.url, alt: '', referrerPolicy: 'no-referrer', loading: 'lazy' })));
+function turnBadges(){
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;   // (still: the first)
+  const els = document.querySelectorAll('.al-brot');
+  if (!els.length) return;
+  badgeTurn++;
+  els.forEach(el => [...el.children].forEach((c, i, all) => c.classList.toggle('on', i === badgeTurn % all.length)));
 }
 // An event line cut off with … (its words or its message): a click opens it in place, both wrapped onto as many lines as
 // they need, and another click closes it (m.open, so it stays open when redrawn). Only while something is cut off: a
@@ -1723,6 +1736,7 @@ const MY_LOOKS = 50;
 const lookStr = v => (typeof v === 'string' ? v.slice(0, 200) : '');
 const cleanPic = p => {
   if (!p || typeof p !== 'object') return null;
+  if (Array.isArray(p.turn)) return cleanPic(p.turn[0]);   // (badges that take turns: the first)
   const o = {};
   ['set', 'v', 'title', 'icon'].forEach(k => { if (typeof p[k] === 'string') o[k] = lookStr(p[k]); });
   if (typeof p.url === 'string' && /^https:\/\//.test(p.url)) o.url = lookStr(p.url);
@@ -2132,6 +2146,7 @@ const BADGE_SVG = {
 function init(){
   trSoon = soon(() => translateNow(), 300);
   readFilters();
+  setInterval(turnBadges, 5200);   // (badges that take turns: as the site's own chat turns them)
   fromSite('feed', (w, json) => { if (allTabFor(w)) ingest(w, json); else if (w.feedRead) readOnly(w, json); });
   // Esc closes ALL's menus (the line's, Send on's)
   document.addEventListener('keydown', e => {
@@ -2162,7 +2177,7 @@ function init(){
   window.sendAgent = (site, ...a) => sendAgent(sendSpec(site), ...a); window.sentAgent = (site, ...a) => sentAgent(sendSpec(site), ...a);
   window.modAgent = modAgent; window.heldAgent = (action, id, site) => heldAgent(action, id, inSiteOf(site).heldCard); window.messageHtml = messageHtml; window.profileAgent = profileAgent; window.lineProbe = lineProbe;
   window.allEmotes = { emoteCache, withEmotes };   // for the tests
-  window.allChat = { sender, SEND_LIMIT, modKnown, heldWait, gotBadges, gotKickIcons, kickIcons, gotYtLook, ytLook: () => ytLook, liveCmds, cleanSvg, badgePics, twBadges: () => twBadges, twRooms, allRaid, spamTag, modesOf, setModes, openModViews, syncMod: () => store.changed('mod'), ingest: (ch, batch, quiet, shown) => { const w = wins.find(o => o.kind === 'chat' && o.channel === ch); if (w) ingest(w, JSON.stringify(batch), quiet, shown); }, feeds, setAll, allOn: ch => allOn(wins.find(w => w.kind === 'chat' && w.channel === ch)) };   // for the tests
+  window.allChat = { sender, SEND_LIMIT, modKnown, heldWait, gotBadges, gotKickIcons, kickIcons, gotYtLook, ytLook: () => ytLook, turnBadges, liveCmds, cleanSvg, badgePics, twBadges: () => twBadges, twRooms, allRaid, spamTag, modesOf, setModes, openModViews, syncMod: () => store.changed('mod'), ingest: (ch, batch, quiet, shown) => { const w = wins.find(o => o.kind === 'chat' && o.channel === ch); if (w) ingest(w, JSON.stringify(batch), quiet, shown); }, feeds, setAll, allOn: ch => allOn(wins.find(w => w.kind === 'chat' && w.channel === ch)) };   // for the tests
 }
 
 export { allLooking, allOn, allRaid, allTabFor, appBots, chatRules, copyChatHtml, feedRead, feedReady, feeds,
