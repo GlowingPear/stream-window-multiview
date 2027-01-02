@@ -16,7 +16,7 @@ import { openProfile } from '../profiles/profiles.js';
 import { accountsOf, bySite, canLink, chBadge, laterPair, link, linkedOn, listStreamers, nameOf, notSame, optFor,
   siteName, streamerName, streamerOf, suggestions } from '../../platforms/linked.js';
 import { PLAT_NAME, chLabel, chOn, defaultSiteId, infoNames, isVideo, normCh, platIcon, platOf, rememberNames,
-  siteOn } from '../../platforms/platforms.js';
+  siteBadge, siteOn } from '../../platforms/platforms.js';
 import { element } from '../../shared/element.js';
 import { DESKTOP } from '../../shared/env.js';
 import { flash } from '../../shared/flash.js';
@@ -239,7 +239,10 @@ function renderSaved(){
     const t = b.dataset.t, list = t === 'all' ? entries : entries.filter(e => e.chs.some(c => platOf(c) === t));
     const nLive = list.filter(e => e.chs.some(c => (t === 'all' || platOf(c) === t) && infoFor(c) && infoFor(c).live)).length;
     b.classList.toggle('on', t === shownTab());
-    b.innerHTML = `${t === 'all' ? 'All' : platIcon(t) + PLAT_NAME[t]} <em>${list.length}</em>${nLive ? `<i title="${nLive} live"></i>` : ''}`;
+    // a site's tab is its badge and count (its name and counts in its tip), so every site's fits on one line
+    const tip = `${t === 'all' ? 'All your channels' : PLAT_NAME[t]}: ${list.length} saved${nLive ? `, ${nLive} live` : ''}`;
+    b.title = tip; b.setAttribute('aria-label', tip);
+    b.replaceChildren(t === 'all' ? 'All' : siteBadge(t), element('em', null, String(list.length)), ...(nLive ? [element('i', 'sv-live')] : []));
   });
   const q = savedQuery();
   const tab = shownTab(), shown = e => (tab === 'all' || e.chs.some(c => platOf(c) === tab)) && (!q || [nameOf(e.ch), ...e.chs.map(chLabel)].some(x => x.toLowerCase().includes(q)));
