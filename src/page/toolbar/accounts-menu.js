@@ -106,8 +106,9 @@ function init(){
       else if (b.classList.contains('am-sw')){ if (await ask(`Switch ${name} account?`, `This logs out, then opens the ${name} login so someone else can sign in.`, { ok: 'Switch' })){ await doLogout(p); window.kmv.openLogin(p); } }
     };
     am.addEventListener('click', onAccountClick);
-    // the search box's (Ctrl/⌘+K): each site's buttons, as in the menu (each one is there while its button is)
-    for (const p of siteIds()){
+    // the search box's (Ctrl/⌘+K): each site's buttons, as in the menu (each one is there while its button is; a site
+    // that's off too, as its row shows once it's turned on)
+    for (const p of allSites().map(s => s.id)){
       const n = PLAT_NAME[p], row = `.am-row[data-p="${p}"]`;
       commands.add([
         { id: `account.${p}.login`, group: 'Accounts', title: `Log in to ${n}`, icon: 'signin', words: ['sign in', 'account'], button: `${row} .am-in` },
