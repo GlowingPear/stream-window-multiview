@@ -108,6 +108,8 @@ const kick = new Site({   // (what each slot is for, and its default: sites/adap
   //   reply (threadedReplies true: id -> whether its own Reply started), replyAt / replyPress (threadedReplies
   //     'pointer': id -> where the pointer goes | null; id -> 'ok' | 'cant' | '')
   //   heldCard (held: id -> the held message's card in its chat | null; in-site/mod.js heldAgent)
+  //   heldDecide (held, when its chat page can allow or deny one by its own request rather than a button on a card:
+  //     (action: 'allow' | 'deny', id) -> 'done' | 'gone' (handled already) | 'failed'; used instead of heldCard)
   //   modAction (ALL's mod actions done by its own chat page's requests, with its login, instead of commands or its
   //     buttons: (action: 'delete' | 'timeout' | 'ban' | 'pin', { id, name, userId, secs }) -> 'done' | 'failed' |
   //     'no-line' | 'no-button'; Rumble's)

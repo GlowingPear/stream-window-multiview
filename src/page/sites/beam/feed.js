@@ -87,6 +87,17 @@ function beamEvent(e){
     default: return null;   // (started_watching, stopped_watching: who's watching; anything new: left out)
   }
 }
+// A message held for its moderators (its held list: { id, senderId, senderMeta, content, holdReason, status,
+// createdAtMs, … }, one each as { t: 'held_item', d }) as ALL's held card, while it waits; its news of one handled
+// (the connection's held events: message_approved or message_rejected, by its heldMessageId). A new hold's own news
+// (message_held) says only how many wait: the tap asks for the list again.
+function beamHeld(d){
+  if (!d || typeof d !== 'object' || !d.id || (d.status && d.status !== 'pending')) return null;
+  const msg = beamMsg({ ...d, senderType: 'beam' });
+  return msg ? { site: 'beam', kind: 'held', id: String(d.id), msg, status: 'PENDING', why: typeof d.holdReason === 'string' ? d.holdReason.slice(0, 80) : '', by: '', t: msg.t } : null;
+}
+const HELD_END = { message_approved: 'ALLOWED', message_rejected: 'DENIED' };
+const beamHeldNews = d => (d && HELD_END[d.type] && d.heldMessageId ? { site: 'beam', kind: 'held', id: String(d.heldMessageId), msg: null, status: HELD_END[d.type], why: '', by: '', t: Date.now() } : null);
 // Its chat's modes, as its room's settings say them (restrictions)
 function beamRoomModes(r){
   const x = r && (r.restrictions || r);
@@ -112,6 +123,8 @@ function parseBeam(r){
       if (d.type === 'mute') return d.mutedFullSenderId ? { site: 'beam', kind: 'clear', userId: String(d.mutedFullSenderId), t, until: Date.parse(d.expiresAt) || 0 } : null;
       return null;
     }
+    case 'held_item': return beamHeld(d);
+    case 'held': return beamHeldNews(d);
     case 'settings': case 'room_settings': { const modes = beamRoomModes(d.payload); return modes ? { site: 'beam', kind: 'modes', t, modes } : null; }
     case 'dynamic_pins': {
       if (d.type === 'dynamic_unpin') return { site: 'beam', kind: 'unpin', t };
@@ -132,15 +145,16 @@ const beamFeed = {
     'moderation:ban': 'a ban (their messages go)', 'moderation:mute': 'a timeout (their messages go)', settings: 'the chat’s modes (above the box)', room_settings: 'the chat’s modes (told by their shape)',
     'events:follow': 'a follow', 'events:subscribe': 'a sub', 'events:gift_subscription': 'gifted subs', 'events:ember_tip': 'embers sent',
     'events:tip': 'a tip', 'events:raid': 'a raid coming in', 'events:host': 'a host', 'events:point_redemption': 'a reward redeemed',
-    'events:milestone': 'a milestone', 'events:watch_milestone': 'a watch-time milestone', 'dynamic_pins:dynamic_pin': 'a pin', 'dynamic_pins:dynamic_unpin': 'a pin taken down' },
+    'events:milestone': 'a milestone', 'events:watch_milestone': 'a watch-time milestone', 'dynamic_pins:dynamic_pin': 'a pin', 'dynamic_pins:dynamic_unpin': 'a pin taken down',
+    'held:message_held': 'a message held for moderators (its held list asked again)', 'held:message_approved': 'a held message approved', 'held:message_rejected': 'a held message rejected' },
   ignored: { init: 'the connection opening', presence: 'who’s in the chat', standing: 'your own standing in the chat', cosmetics: 'name colours and looks (its own)',
     'events:started_watching': 'someone starting to watch', 'events:stopped_watching': 'someone stopping watching', 'moderation:unban': 'a ban lifted (nothing to show)',
-    held: 'a message held for moderators (their count)', held_outcome: 'your own held message let through or not', app_delivery_failed: 'your own message not delivered to an app',
+    held_outcome: 'your own held message let through or not', app_delivery_failed: 'your own message not delivered to an app',
     'messages:whisper': 'a whisper (a private message)', keepalive: 'the connection’s own', reconnect: 'the connection’s own' },
   // (its moderation's other kinds, VIPs added or taken, and its polls: Beam's own panels)
   ignoredMore: kind => (/^moderation:/.test(kind) ? 'a moderator change (VIPs and the like)' : /^polls(:|$)/.test(kind) ? 'a poll (Beam’s own panel)' : ''),
   kindOf: null,
-  beamParts, beamMsg, beamEvent, beamRoomModes, relaySiteOf
+  beamParts, beamMsg, beamEvent, beamHeld, beamRoomModes, relaySiteOf
 };
 
 export { beamFeed };

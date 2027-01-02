@@ -5,8 +5,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 
-let beamTap, beamShown, beamPins, beamModes, beamSignedOut;
-test.before(async () => { ({ beamTap, beamShown, beamPins, beamModes, beamSignedOut } = await import('../../../../../../src/page/sites/beam/in-site/feed.js')); });
+let beamTap, beamShown, beamPins, beamModes, beamSignedOut, beamHeldDecide;
+test.before(async () => { ({ beamTap, beamShown, beamPins, beamModes, beamSignedOut, beamHeldDecide } = await import('../../../../../../src/page/sites/beam/in-site/feed.js')); });
 test.after(() => { delete globalThis.location; delete globalThis.fetch; delete globalThis.document; });
 
 const ROOM = '500000000000000001';
@@ -54,7 +54,7 @@ test('its tap without the event\'s name (as feedAgent hands over only the text):
   shapes.forEach(d => heard(JSON.stringify(d), 'message'));
   heard(JSON.stringify({ type: 5 }));
   assert.deepEqual(samples, ['messages:beam', 'events:raid', 'bulk_deletion', 'deletions', 'deletions', 'deletions', 'clear', 'moderation:mute', 'moderation:x', 'moderation:unban',
-    'dynamic_pins:dynamic_pin', 'polls:poll_end', 'held', 'init', 'init', 'room_settings', 'room_settings']);
+    'dynamic_pins:dynamic_pin', 'polls:poll_end', 'held:message_held', 'init', 'init', 'room_settings', 'room_settings']);
   assert.deepEqual(pushed, ['messages', 'events', 'bulk_deletion', 'deletions', 'deletions', 'deletions', 'clear', 'moderation', 'moderation', 'moderation', 'dynamic_pins', 'room_settings', 'room_settings']);
 });
 
@@ -116,4 +116,65 @@ test('whether its chat shows you signed out: its box (signed in), a way to log i
   assert.equal(beamSignedOut(), true);
   doc(null, [el(false, { attrs: { href: '/login' } }), el(true, { text: 'Emotes' })]);
   assert.equal(beamSignedOut(), null, 'its page still loading');
+});
+
+const tick = () => new Promise(r => setTimeout(r, 5));
+const HELD = id => ({ id, roomId: ROOM, senderId: '6', senderMeta: { displayName: 'Pip', profileUrl: '/pip', badges: [] }, content: { ops: [{ insert: 'held words' }] },
+  holdReason: 'Links', status: 'pending', createdAtMs: 1000 });
+test('its held messages, for moderators: its held list asked as the connection opens and at each new hold (one question at a time), each passed on; one handled passed on as its event', async () => {
+  const stream = `https://beamstream.gg/api/chat/api/v1/rooms/${ROOM}/stream`, list = `/api/chat/api/v1/rooms/${ROOM}/held?status=pending`;
+  const asked = page('/nightowl/chat', { [list]: { messages: [HELD('h1'), null, { id: '' }] } });
+  const pushed = [], samples = [];
+  const heard = beamTap({ push: x => pushed.push(x), sample: k => samples.push(k) });
+  heard(JSON.stringify({ connectionId: 'c' }), 'init', stream);
+  await tick();
+  assert.deepEqual(asked, [list], 'its room from the connection\'s address: no question for its channel');
+  assert.deepEqual(pushed, [{ t: 'held_item', d: HELD('h1') }]);
+  heard(JSON.stringify({ type: 'message_held', pendingCount: 2 }), 'held', stream);
+  heard(JSON.stringify({ type: 'message_held', pendingCount: 3 }), 'held', stream);
+  heard(JSON.stringify({ type: 'message_held', pendingCount: 4 }), 'held', stream);
+  await tick(); await tick();
+  assert.equal(asked.length, 3, 'a hold while it asks: asked once more after, not once each');
+  heard(JSON.stringify({ type: 'message_approved', heldMessageId: 'h1', pendingCount: 0 }), 'held', stream);
+  heard(JSON.stringify({ type: 'message_rejected', heldMessageId: 'h2', pendingCount: 0 }), 'held', stream);
+  assert.deepEqual(pushed.filter(x => x.t === 'held').map(x => x.d.type), ['message_approved', 'message_rejected']);
+  assert.ok(!pushed.some(x => x.t === 'held' && x.d.type === 'message_held'), 'a new hold\'s own news (its count): not passed on');
+  assert.deepEqual([...new Set(samples)], ['init', 'held:message_held', 'held:message_approved', 'held:message_rejected']);
+  // no address (feedAgent hands over only the text): its channel's number; not a moderator: nothing
+  const asked2 = page('/nightowl/chat', { '/api/main/api/v1/channel/nightowl': { id: ROOM } });
+  const p2 = [];
+  const h2 = beamTap({ push: x => p2.push(x), sample: () => {} });
+  h2(JSON.stringify({ connectionId: 'c' }));
+  await tick();
+  assert.deepEqual(asked2, ['/api/main/api/v1/channel/nightowl', list]);
+  assert.deepEqual(p2, [], 'refused (not a moderator): nothing');
+  page('/nightowl/settings');
+  const h3 = beamTap({ push: () => assert.fail('nothing'), sample: () => {} });
+  h3(JSON.stringify({ connectionId: 'c' }));
+  globalThis.fetch = async () => { throw new Error('offline'); };
+  globalThis.location = { pathname: '/nightowl/chat' };
+  h3(JSON.stringify({ connectionId: 'c' }));
+  await tick();
+});
+
+test('a held message approved or rejected, as its moderators\' list does it (never banning its sender); already handled; refused', async () => {
+  const sent = [];
+  const answer = status => { globalThis.location = { pathname: '/nightowl/chat' };
+    globalThis.fetch = async (url, o = {}) => { sent.push({ url, o }); return url.includes('/channel/') ? { ok: true, status: 200, json: async () => ({ id: ROOM }) } : { ok: status < 300, status, json: async () => ({}) }; }; };
+  answer(200);
+  assert.equal(await beamHeldDecide('allow', 'h1'), 'done');
+  assert.deepEqual([sent[1].url, sent[1].o.method, JSON.parse(sent[1].o.body)], [`/api/chat/api/v1/rooms/${ROOM}/held/h1/resolve`, 'POST', { action: 'approve', acknowledgedShadowban: false }]);
+  assert.equal(await beamHeldDecide('deny', 'h1'), 'done');
+  assert.deepEqual(JSON.parse(sent[3].o.body), { action: 'reject', banUser: false });
+  answer(409); assert.equal(await beamHeldDecide('allow', 'h1'), 'gone', 'another moderator got there first');
+  answer(500); assert.equal(await beamHeldDecide('deny', 'h1'), 'failed');
+  assert.equal(await beamHeldDecide('ban', 'h1'), 'failed');
+  assert.equal(await beamHeldDecide('allow', ''), 'failed');
+  globalThis.location = { pathname: '/nightowl/settings' };
+  assert.equal(await beamHeldDecide('allow', 'h1'), 'failed', 'not its chat page');
+  globalThis.location = { pathname: '/nightowl/chat' };
+  globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => ({}) });
+  assert.equal(await beamHeldDecide('allow', 'h1'), 'failed', 'no channel');
+  globalThis.fetch = async () => { throw new Error('offline'); };
+  assert.equal(await beamHeldDecide('allow', 'h1'), 'failed');
 });

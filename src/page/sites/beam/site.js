@@ -1,6 +1,6 @@
 import { Site } from '../adapter.js';
 import { beamFeed } from './feed.js';
-import { beamModes, beamPins, beamShown, beamSignedOut, beamTap } from './in-site/feed.js';
+import { beamHeldDecide, beamModes, beamPins, beamShown, beamSignedOut, beamTap } from './in-site/feed.js';
 
 // Beam, as the rest of the page sees it (the same shape as kick/site.js, which says more).
 // Its channel ids are "bm:<name>" (beamstream.gg/<name>), "bm:<uuid>" for a channel without a name of its own
@@ -49,6 +49,10 @@ const beam = new Site({   // (what each slot is for, and its default: sites/adap
   mentionEnd: '\\b',     // its names are letters, numbers and _
   threadedReplies: false,   // (ALL replies with an @)
   spamAlerts: true,      // spam alerts read its chat
+  flagged: true,         // Settings › Flagged: messages held for its moderators (alerts/flagged.js)
+  // its held messages (held for review, with the reason it gives), approved or rejected by its own request (inSite's
+  // heldDecide); one approved comes again as a new message
+  held: { by: '', expires: false, yours: false, reposts: true, allow: 'Approve', deny: 'Reject', denied: 'rejected' },
   // its broadcaster: their name is the channel's (a channel known by its uuid: the line's "owner" badge says so)
   isHost: (ch, name) => !!name && !byUuid(ch) && String(name).toLowerCase() === bare(ch),
   feedReaders: true,     // the alerts, chat over the stream and counts read its chat's connection (chat/chat-feed.js)
@@ -58,7 +62,7 @@ const beam = new Site({   // (what each slot is for, and its default: sites/adap
   feed: beamFeed,        // its chat's data as ALL's messages (feed.js; chat/feed-parse.js)
   // The scripts that run inside its chat page, its parts of them (see kick/site.js's inSite): in-site/feed.js
   inSite: {
-    tap: beamTap, pins: beamPins, shown: beamShown, modes: beamModes, signedOut: beamSignedOut,
+    tap: beamTap, pins: beamPins, shown: beamShown, modes: beamModes, signedOut: beamSignedOut, heldDecide: beamHeldDecide,
     // its emote card: Beam's own emotes (the streamers' uploads); the ones from the streamer's other chats come through
     // its picture proxy, shown but not called Beam's
     emote: { look: ['#0196dc', '#0b1f33', 'Beam emote'], find: (img, u) => (u.hostname === 'content.beamstream.gg' && /^\/emotes\//.test(u.pathname) ? { big: u.href } : null),

@@ -184,3 +184,65 @@ test('its cookie question: Decline pressed as it shows, once', () => {
   assert.equal(clicked, 1);
   assert.equal(P.antislaveConsent(), true, 'once a page');
 });
+
+test('its AutoMod\'s holds, signed in: its automod_pending (with your login) as the tap starts and every 20 s, each new one passed on, one gone from it since as gone; refused: not asked again', async () => {
+  let rows = [{ id: 41, author: 'Pip', content: 'a' }, { id: 42, author: 'Wren', content: 'b' }, null];
+  const asked = page({ answers: { channel_pin: { body: [] }, automod_pending: { body: null } } });
+  globalThis.localStorage = { getItem: () => JSON.stringify({ access_token: 'tok' }) };
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, o) => (url.includes('automod_pending') ? (asked.push({ url, o }), { ok: true, status: 200, json: async () => rows }) : realFetch(url, o));
+  const realEvery = globalThis.setInterval; let every = null, ms = 0;
+  globalThis.setInterval = (fn, t) => { every = fn; ms = t; return 0; };
+  const pushed = [];
+  let heard;
+  try { heard = P.antislaveTap({ push: x => pushed.push(x), sample: () => {} }); } finally { globalThis.setInterval = realEvery; }
+  await wait(5);
+  const q = asked.find(a => a.url.includes('automod_pending'));
+  assert.equal(q.url, 'https://api.antislave.com/rest/v1/rpc/automod_pending');
+  assert.deepEqual([JSON.parse(q.o.body), q.o.headers.Authorization, ms], [{ p_channel: 'nightowl' }, 'Bearer tok', 20000]);
+  assert.deepEqual(pushed.map(x => x.t + ':' + (x.r ? x.r.id : x.id)), ['held_item:41', 'held_item:42']);
+  rows = [{ id: 42, author: 'Wren', content: 'b' }, { id: 43, author: 'Owl', content: 'c' }];
+  await every(); 
+  assert.deepEqual(pushed.slice(2).map(x => x.t + ':' + (x.r ? x.r.id : x.id)), ['held_item:43', 'held_gone:41'], 'only what changed');
+  rows = { message: 'not a moderator' };
+  globalThis.fetch = async url => (url.includes('automod_pending') ? { ok: false, status: 403, json: async () => rows } : realFetch(url));
+  await every();
+  assert.equal(pushed.length, 4, 'refused: nothing');
+  heard.stopHeld();
+  await wait(600);   // (its pin, asked as it starts)
+  // signed out: not asked
+  const asked2 = page({ answers: { channel_pin: { body: [] } } });
+  globalThis.localStorage = { getItem: () => null };
+  globalThis.setInterval = () => 0;
+  try { P.antislaveTap({ push: () => assert.fail('nothing'), sample: () => {} }); } finally { globalThis.setInterval = realEvery; }
+  await wait(600);
+  assert.equal(asked2.some(a => a.url.includes('automod_pending')), false);
+  // an answer it can't read, or none: left for the next time
+  page({ answers: { channel_pin: { body: [] }, automod_pending: new Error('offline') } });
+  globalThis.localStorage = { getItem: () => JSON.stringify({ access_token: 'tok' }) };
+  globalThis.setInterval = () => 0;
+  try { P.antislaveTap({ push: () => assert.fail('nothing'), sample: () => {} }); } finally { globalThis.setInterval = realEvery; }
+  await wait(600);
+});
+
+test('one of its AutoMod\'s holds allowed or denied, as its moderators\' view does it (automod_decide, with your login); handled already; refused; signed out', async () => {
+  const asked = page({ answers: { automod_decide: { body: { ok: true } } } });
+  globalThis.localStorage = { getItem: () => JSON.stringify({ access_token: 'tok' }) };
+  assert.equal(await P.antislaveHeldDecide('allow', 'held-41'), 'done');
+  assert.deepEqual([asked[0].url, asked[0].o.headers.Authorization, JSON.parse(asked[0].o.body)], ['https://api.antislave.com/rest/v1/rpc/automod_decide', 'Bearer tok', { p_id: 41, p_allow: true }]);
+  assert.equal(await P.antislaveHeldDecide('deny', 'held-3f2a'), 'done');
+  assert.deepEqual(JSON.parse(asked[1].o.body), { p_id: '3f2a', p_allow: false }, 'an id that isn\'t a number: as it is');
+  page({ answers: { automod_decide: { body: { ok: false, reason: 'already decided' } } } });
+  globalThis.localStorage = { getItem: () => JSON.stringify({ access_token: 'tok' }) };
+  assert.equal(await P.antislaveHeldDecide('allow', 'held-41'), 'gone');
+  page({ answers: { automod_decide: { body: { ok: false, reason: 'not a moderator' } } } });
+  assert.equal(await P.antislaveHeldDecide('allow', 'held-41'), 'failed');
+  page({ answers: { automod_decide: { status: 500, body: null } } });
+  assert.equal(await P.antislaveHeldDecide('allow', 'held-41'), 'failed');
+  page({ answers: { automod_decide: new Error('offline') } });
+  assert.equal(await P.antislaveHeldDecide('allow', 'held-41'), 'failed');
+  assert.equal(await P.antislaveHeldDecide('ban', 'held-41'), 'failed');
+  assert.equal(await P.antislaveHeldDecide('allow', ''), 'failed');
+  globalThis.localStorage = { getItem: () => null };
+  assert.equal(await P.antislaveHeldDecide('allow', 'held-41'), 'failed', 'signed out');
+});

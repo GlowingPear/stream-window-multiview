@@ -33,7 +33,7 @@ function flaggedFrom(w, m){
     if (waiting.has(k)) heldHandled(k, m.kind === 'message' ? 'allowed' : 'denied');
     return;
   }
-  if (m.kind === 'held') return m.status === 'PENDING' ? heldAlert(w, m) : heldHandled(m.site + ':' + m.id, m.status === 'ALLOWED' ? 'allowed' : m.status === 'EXPIRED' ? 'expired' : 'denied', m.by);
+  if (m.kind === 'held') return m.status === 'PENDING' ? heldAlert(w, m) : heldHandled(m.site + ':' + m.id, m.status === 'ALLOWED' ? 'allowed' : m.status === 'EXPIRED' ? 'expired' : m.status === 'HANDLED' ? 'handled' : 'denied', m.by);
   if (m.kind === 'flags') flagsAlert(w, m);
 }
 function heldAlert(w, m){
@@ -79,6 +79,7 @@ const flaggedWaiting = n => !!n && n.what === 'held' && waiting.has(n.site + ':'
 async function flaggedAct(n, allow){
   const r = await pressHeld(n.channel, n.hid, allow);
   if (r === 'done') heldHandled(n.site + ':' + n.hid, allow ? 'allowed' : 'denied', 'you');
+  else if (r === 'gone') heldHandled(n.site + ':' + n.hid, 'handled');   // (another moderator got there first)
 }
 // Once a stream: a channel gone offline forgets who alerted in it
 function forgetOffline(){

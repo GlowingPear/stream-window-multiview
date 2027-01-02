@@ -5,7 +5,7 @@ import { badgeKinds } from '../../chat/feed-badges.js';
    source, username, badges (its names: moderator, vip, og, verified, broadcaster, subscriber, founder), color, content,
    kick_id, sent_at, emotes (a relayed Twitch line's: { name: id }), reply ({ id, to, text })), { t: 'clear', r } (a
    channel_chat_clears row), { t: 'hide', id } (a Kick id), { t: 'pin', p } (a channel_pin row), { t: 'unpin' }, and
-   Kick's { t: 'kick', ev, d } for its relayed Kick lines. Nothing here touches the page (the unit tests load it on its
+   Kick's { t: 'kick', ev, d } for its relayed Kick lines, and its AutoMod's holds ({ t: 'held_item', r }, { t: 'held_gone', id }). Nothing here touches the page (the unit tests load it on its
    own).
 
    Many of its streamers stream to Kick and Twitch at the same time, and its chat relays their chat there: a relayed
@@ -66,6 +66,17 @@ function kickNews(ev, d){
   }
   return ev === 'ChatroomClearEvent' ? { site: 'antislave', kind: 'clearall', t } : null;
 }
+// One of its AutoMod's holds (an automod_pending row: id, author, author_avatar, content, reason, score, created_at) as
+// ALL's held card, by its own id (held-<id>: not a line's), with the reason its moderators' view gives; one gone from
+// the list (allowed or denied, it doesn't say which)
+const HOLD_WHY = { hate: 'Hate', harassment: 'Harassment', sexual: 'Sexual', violence: 'Violence', 'self-harm': 'Self-harm', illicit: 'Drugs or weapons', held: '' };
+function heldOf(r){
+  if (!r || r.id === undefined || r.id === null || !r.author) return null;
+  const msg = antislaveMsg({ id: 'held-' + r.id, username: r.author, source: 'antislave', content: r.content, sent_at: r.created_at }, {});
+  if (!msg) return null;
+  const why = HOLD_WHY[r.reason] !== undefined ? HOLD_WHY[r.reason] : typeof r.reason === 'string' ? r.reason.slice(0, 40) : '';
+  return { site: 'antislave', kind: 'held', id: msg.id, msg, status: 'PENDING', why, by: '', t: msg.t };
+}
 function parseAntislave(x){
   if (!x || typeof x !== 'object') return null;
   if (x.t === 'message' || x.t === 'shown') return antislaveMsg(x.r, x.emotes);
@@ -74,6 +85,8 @@ function parseAntislave(x){
   if (x.t === 'clear') return x.r ? clearOf(x.r) : null;
   if (x.t === 'hide') return x.id ? { site: 'antislave', kind: 'delete', target: String(x.id), t: Date.now() } : null;
   if (x.t === 'kick') return kickNews(x.ev, x.d || {});
+  if (x.t === 'held_item') return heldOf(x.r);
+  if (x.t === 'held_gone') return x.id !== undefined && x.id !== null && x.id !== '' ? { site: 'antislave', kind: 'held', id: 'held-' + x.id, msg: null, status: 'HANDLED', why: '', by: '', t: Date.now() } : null;
   return null;
 }
 
