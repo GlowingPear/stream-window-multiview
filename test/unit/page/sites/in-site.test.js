@@ -46,7 +46,8 @@ test('a site\'s parts slot fits what it says it can do (chat flags, replies, hel
     assert.equal(!!p.inSite.commands, !!p.liveCommands, p.id);
     assert.equal(!!p.inSite.reply, p.threadedReplies === true, p.id);
     assert.equal(!!(p.inSite.replyAt && p.inSite.replyPress), p.threadedReplies === 'pointer', p.id);
-    assert.equal(!!p.inSite.heldCard, !!p.held, p.id);
+    assert.equal(!!(p.inSite.heldCard || p.inSite.heldDecide), !!p.held, p.id + ': held messages, and a way to allow or deny one (its card\'s buttons or its own request)');
+    assert.equal(!!(p.inSite.heldCard && p.inSite.heldDecide), false, p.id + ': one way, not both');
   }
   assert.equal(m.inSiteOf('nowhere').tap, undefined, 'a site that isn\'t one: no parts');
 });

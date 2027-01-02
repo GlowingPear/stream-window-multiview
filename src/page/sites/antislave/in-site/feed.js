@@ -22,6 +22,10 @@
 // (its pin asked again when pinned_messages changes: that table's changes come for every channel), and Kick's
 // { t: 'kick', ev, d } (a Kick line deleted, someone banned there, its chat cleared). Every kind counted for Settings ›
 // Developer › Chat events (a row: its table, a line with where it was said, 'chat_messages:kick'; Kick's: 'kick:<event>').
+// Its AutoMod's holds, for the channel's moderators: while you're signed in, its automod_pending (with your login, as its
+// own moderators' view asks it) every 20 s, each new hold passed on as { t: 'held_item', r } and one gone from it since
+// as { t: 'held_gone', id } (allowed or denied: it doesn't say which, nor by whom). Refused (not a moderator), it
+// isn't asked again. heard.stopHeld stops asking.
 // -> heard(text)
 function antislaveTap({ push, sample }){
   const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzg3MjcwODExLCJleHAiOjE5NDQ5NTA4MTF9.uEDtPP3BPNLvVzwhmVyRbfjz6H6YRLbmFfB2sDJrkJ4';
@@ -87,7 +91,26 @@ function antislaveTap({ push, sample }){
     if (!d || typeof d !== 'object') return;
     if (!supabase(d) && !Array.isArray(d)) kick(d);
   };
+  let heldWas = null, heldTimer = 0;
+  const stopHeld = () => { clearInterval(heldTimer); heldTimer = 0; };
+  const held = async () => {
+    let tok = '';
+    try { tok = (JSON.parse(localStorage.getItem('sb-api-auth-token') || 'null') || {}).access_token || ''; } catch (e) {}
+    if (!name || !tok) return;
+    try {
+      const r = await fetch('https://api.antislave.com/rest/v1/rpc/automod_pending', { method: 'POST',
+        headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_channel: name }) });
+      const rows = r.ok ? await r.json() : null;
+      if (!Array.isArray(rows)){ if (!r.ok && r.status < 500) stopHeld(); return; }   // (refused: not a moderator here)
+      const now = new Set();
+      rows.forEach(x => { if (!x || x.id === undefined || x.id === null) return; const id = String(x.id); now.add(id); if (!heldWas || !heldWas.has(id)) push({ t: 'held_item', r: x }); });
+      if (heldWas) heldWas.forEach(id => { if (!now.has(id)) push({ t: 'held_gone', id }); });
+      heldWas = now;
+    } catch (e) {}
+  };
   pin();   // (its pin as ALL starts: only a change after that is news)
+  if (typeof localStorage !== 'undefined'){ held(); heldTimer = setInterval(held, 20000); }
+  heard.stopHeld = stopHeld;
   return heard;
 }
 
@@ -153,6 +176,23 @@ async function antislaveModAction(action, { id, name, secs }){
   } catch (e) { return 'failed'; }
 }
 
+// heldDecide's part (chat/all-chat.js's held cards): one of its AutoMod's holds allowed or denied, as its own
+// moderators' view does it (its automod_decide, with your login). id: ALL's card's (held-<its id>).
+// -> 'done', 'gone' (handled already) or 'failed'
+async function antislaveHeldDecide(action, id){
+  const KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJyb2xlIjoiYW5vbiIsImlzcyI6InN1cGFiYXNlIiwiaWF0IjoxNzg3MjcwODExLCJleHAiOjE5NDQ5NTA4MTF9.uEDtPP3BPNLvVzwhmVyRbfjz6H6YRLbmFfB2sDJrkJ4';
+  const hid = String(id || '').replace(/^held-/, '');
+  let tok = '';
+  try { tok = (JSON.parse(localStorage.getItem('sb-api-auth-token') || 'null') || {}).access_token || ''; } catch (e) {}
+  if (!tok || !hid || (action !== 'allow' && action !== 'deny')) return 'failed';
+  try {
+    const r = await fetch('https://api.antislave.com/rest/v1/rpc/automod_decide', { method: 'POST',
+      headers: { apikey: KEY, Authorization: 'Bearer ' + tok, 'Content-Type': 'application/json' }, body: JSON.stringify({ p_id: /^\d+$/.test(hid) ? +hid : hid, p_allow: action === 'allow' }) });
+    const j = r.ok ? await r.json().catch(() => null) : null;
+    return j && j.ok ? 'done' : j && /already|not found|no such|handled|decided|gone/i.test(String(j.reason || '')) ? 'gone' : 'failed';
+  } catch (e) { return 'failed'; }
+}
+
 // Its cookie question ("Some things on this site set cookies, like the Kick, Twitch, YouTube and X players … Decline /
 // Accept", on every page): answered Decline as it shows, by its own button, which keeps the answer. (Its own player,
 // the stream window's, needs no cookies: it plays a streamer's Kick or Twitch stream through its own relay.) Run in its
@@ -171,4 +211,5 @@ function antislaveConsent(){
   return true;
 }
 
-export { antislaveConsent, antislaveModAction, antislavePins, antislaveShown, antislaveSignedOut, antislaveTap };
+export { antislaveConsent, antislaveHeldDecide, antislaveModAction, antislavePins, antislaveShown,
+  antislaveSignedOut, antislaveTap };

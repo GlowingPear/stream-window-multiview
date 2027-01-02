@@ -149,7 +149,8 @@ test('Settings › Flagged: off at first; the switch, its tabs and options, and 
   const saved = () => page.evaluate(() => JSON.parse(localStorage.getItem('kickMultiview.alerts')).flagged);
   assert.equal((await saved()).on, true);
   assert.deepEqual(await pane.locator('[data-t=what] [data-al]').evaluateAll(l => l.map(c => [c.dataset.al, c.type === 'checkbox' ? c.checked : c.value])),
-    [['flagged.twitchHeld', true], ['flagged.youtubeHeld', true], ['flagged.evader', 'likely'], ['flagged.monitored', false], ['flagged.restricted', true], ['flagged.once', 'stream']]);
+    [['flagged.twitchHeld', true], ['flagged.youtubeHeld', true], ['flagged.beamHeld', true], ['flagged.antislaveHeld', true], ['flagged.evader', 'likely'], ['flagged.monitored', false], ['flagged.restricted', true], ['flagged.once', 'stream']]);
+  assert.deepEqual(await pane.locator('[data-t=what] .st-row[data-site]').evaluateAll(l => l.filter(r => r.offsetParent).map(r => r.dataset.site)), ['twitch', 'youtube'], 'a row only for the sites that are on (Settings › Sites)');
   await pane.locator('[data-al="flagged.monitored"]').check();
   assert.equal((await saved()).monitored, true);
   await pane.locator('#flaggedTabs button[data-t=how]').click();

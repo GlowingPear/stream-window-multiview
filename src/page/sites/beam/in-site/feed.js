@@ -12,6 +12,10 @@
 // given the event's name and its connection's address when feedAgent has them; without them it tells the kind by the
 // data's shape (a message has its sender and content, an event its eventType, …). The page's other EventSource (its
 // own notifications, /api/main/api/v1/sse/…) isn't the chat's: left out.
+// Its held messages, for moderators: as the connection opens (init) and at each new hold (held's message_held, which
+// says only how many wait), its held list (/api/chat/api/v1/rooms/<room>/held?status=pending, which only a moderator
+// may read) is asked again, one question at a time, each hold passed on as { t: 'held_item', d }; a hold handled is the
+// connection's own held event (message_approved, message_rejected), passed on as it is.
 // -> heard(text, name, url), for each text the connection brings (heard.events: from an EventSource, not a websocket)
 function beamTap({ push, sample }){
   const MOD = /^(ban|mute|unban|timeout|vip_add|vip_remove|mod_add|mod_remove)$/;
@@ -31,19 +35,43 @@ function beamTap({ push, sample }){
     if (d.payload && typeof d.payload === 'object' && (d.payload.restrictions || 'slowModeSeconds' in d.payload)) return 'room_settings';
     return '';
   };
+  // its room: the connection's address says it; else its channel's number (its chat page's address names the channel)
+  let room = '', asking = false, again = false;
+  const roomOf = async () => {
+    if (room) return room;
+    const m = /^\/((?:beamstreamgg%2F)?[^/]+)\/(?:obs-)?chat\/?$/i.exec(location.pathname);
+    if (!m) return '';
+    const c = await (await fetch('/api/main/api/v1/channel/' + m[1], { credentials: 'include' })).json();
+    return (room = c && c.id ? String(c.id) : '');
+  };
+  const heldList = async () => {
+    if (typeof fetch !== 'function' || typeof location === 'undefined') return;
+    if (asking){ again = true; return; }
+    asking = true;
+    try {
+      const id = await roomOf();
+      const r = id ? await fetch(`/api/chat/api/v1/rooms/${id}/held?status=pending`, { credentials: 'include' }) : null;
+      const j = r && r.ok ? await r.json() : null;   // (not a moderator: refused)
+      (j && Array.isArray(j.messages) ? j.messages : []).forEach(d => { if (d && d.id) push({ t: 'held_item', d }); });
+    } catch (e) {}
+    asking = false;
+    if (again){ again = false; heldList(); }
+  };
   const heard = (text, name, url) => {
     if (url && !/\/rooms\/[^/]+\/stream/.test(String(url))) return;   // (its own notifications' connection)
+    if (url && !room) room = (/\/rooms\/([^/?]+)\/stream/.exec(String(url)) || [])[1] || '';
     let d; try { d = JSON.parse(text); } catch (e) { return; }
     if (!d || typeof d !== 'object') return;
     const t = name && name !== 'message' ? String(name) : nameOf(d);
     if (!t) return;
     // (a message relayed from the streamer's chat on another site says where from; a whisper is a private message)
     const kind = t === 'messages' ? 'messages:' + (d.whisper ? 'whisper' : !d.senderType || d.senderType === 'beam' ? 'beam' : 'relay')
-      : t === 'events' ? 'events:' + String(d.eventType || '') : (t === 'moderation' || t === 'dynamic_pins' || t === 'polls') && d.type ? t + ':' + d.type : t;
+      : t === 'events' ? 'events:' + String(d.eventType || '') : (t === 'moderation' || t === 'dynamic_pins' || t === 'polls' || t === 'held') && d.type ? t + ':' + d.type : t;
     sample(kind, text);
-    // (all but its housekeeping, your own standing, who's watching, polls, held messages' counts and the lines relayed from
-    // the streamer's other sites: ALL has no use for them)
-    if (!/^(init|presence|standing|cosmetics|polls|held|held_outcome|app_delivery_failed|keepalive|reconnect)$/.test(t) && kind !== 'messages:whisper' && kind !== 'messages:relay') push({ t, d });
+    if (t === 'init' || kind === 'held:message_held') heldList();   // (its held list, asked again: see above)
+    // (all but its housekeeping, your own standing, who's watching, polls, a new hold's count and the lines relayed from the
+    // streamer's other sites: ALL has no use for them)
+    if (!/^(init|presence|standing|cosmetics|polls|held_outcome|app_delivery_failed|keepalive|reconnect)$/.test(t) && kind !== 'messages:whisper' && kind !== 'messages:relay' && kind !== 'held:message_held') push({ t, d });
   };
   heard.events = true;
   return heard;
@@ -100,4 +128,19 @@ const beamSignedOut = () => {
   return signIn ? true : null;
 };
 
-export { beamModes, beamPins, beamShown, beamSignedOut, beamTap };
+// heldDecide's part (chat/all-chat.js's held cards): a held message approved or rejected, as its own moderators' list
+// does it (its room's held/<id>/resolve, with your login: its page's own cookies), never banning its sender.
+// -> 'done', 'gone' (handled already: its 409) or 'failed'
+async function beamHeldDecide(action, id){
+  const m = /^\/((?:beamstreamgg%2F)?[^/]+)\/(?:obs-)?chat\/?$/i.exec(location.pathname);
+  if (!m || !id || (action !== 'allow' && action !== 'deny')) return 'failed';
+  try {
+    const c = await (await fetch('/api/main/api/v1/channel/' + m[1], { credentials: 'include' })).json();
+    if (!c || !c.id) return 'failed';
+    const r = await fetch(`/api/chat/api/v1/rooms/${c.id}/held/${encodeURIComponent(String(id))}/resolve`, { method: 'POST', credentials: 'include',
+      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(action === 'allow' ? { action: 'approve', acknowledgedShadowban: false } : { action: 'reject', banUser: false }) });
+    return r.ok ? 'done' : r.status === 409 ? 'gone' : 'failed';
+  } catch (e) { return 'failed'; }
+}
+
+export { beamHeldDecide, beamModes, beamPins, beamShown, beamSignedOut, beamTap };

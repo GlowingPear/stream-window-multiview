@@ -142,11 +142,29 @@ test('the chat\'s modes, pins and the rest', async () => {
   assert.equal(parse('text'), null);
 });
 
+test('a message held for its moderators: a held card while it waits (with the reason it gives); approved or rejected, by its id; a new hold\'s count: nothing', async () => {
+  const { parse } = await load();
+  const held = { id: 'h1', roomId: '500000000000000001', senderId: '600000000000000002', senderMeta: { displayName: 'PipTheOwl', profileUrl: '/piptheowl', badges: [{ type: 'subscriber' }] },
+    content: { ops: [{ insert: 'buy followers at ' }, { insert: 'example.com' }] }, holdReason: 'Contains a link', status: 'pending', createdAtMs: T, senderShadowbanned: false };
+  const h = parse({ t: 'held_item', d: held });
+  assert.deepEqual([h.site, h.kind, h.id, h.status, h.why, h.by, h.t], ['beam', 'held', 'h1', 'PENDING', 'Contains a link', '', T]);
+  assert.deepEqual([h.msg.sender, h.msg.login, h.msg.badges, h.msg.parts, h.msg.userId], ['PipTheOwl', 'piptheowl', ['sub'], [{ text: 'buy followers at example.com' }], 'beam:600000000000000002']);
+  assert.equal(parse({ t: 'held_item', d: { ...held, holdReason: 7 } }).why, '');
+  assert.equal(parse({ t: 'held_item', d: { ...held, status: undefined } }).status, 'PENDING');
+  for (const d of [{ ...held, status: 'approved' }, { ...held, id: '' }, null, 'x']) assert.equal(parse({ t: 'held_item', d }), null, JSON.stringify(d));
+  const ok = parse({ t: 'held', d: { type: 'message_approved', heldMessageId: 'h1', pendingCount: 0 } });
+  assert.deepEqual([ok.kind, ok.id, ok.status, ok.msg], ['held', 'h1', 'ALLOWED', null]);
+  assert.equal(parse({ t: 'held', d: { type: 'message_rejected', heldMessageId: 'h1' } }).status, 'DENIED');
+  assert.equal(parse({ t: 'held', d: { type: 'message_held', pendingCount: 2 } }), null, 'its count only: the tap asks for the list');
+  assert.equal(parse({ t: 'held', d: { type: 'message_approved' } }), null);
+});
+
 test('what ALL reads and leaves out of it, by its tap\'s kinds (Settings › Developer › Chat events)', async () => {
   const { feedParse, known, ignored, ignoredMore } = await load();
   assert.equal(known['messages:beam'], 'a message');
   assert.ok(!known['messages:relay'] && ignored['messages:relay'] && known['events:raid'] && known['moderation:mute'] && known['dynamic_pins:dynamic_pin']);
   assert.ok(ignored['events:started_watching'] && ignored.presence && ignored['messages:whisper']);
+  assert.ok(known['held:message_held'] && known['held:message_approved'] && known['held:message_rejected'] && !ignored.held, 'its held messages: read');
   assert.equal(ignoredMore('moderation:vip_add'), 'a moderator change (VIPs and the like)');
   assert.equal(ignoredMore('polls:poll_start'), 'a poll (Beam’s own panel)');
   assert.equal(ignoredMore('polls'), 'a poll (Beam’s own panel)');

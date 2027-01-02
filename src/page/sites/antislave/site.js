@@ -1,6 +1,7 @@
 import { Site } from '../adapter.js';
 import { antislaveFeed } from './feed.js';
-import { antislaveConsent, antislaveModAction, antislavePins, antislaveShown, antislaveSignedOut, antislaveTap } from './in-site/feed.js';
+import { antislaveConsent, antislaveHeldDecide, antislaveModAction, antislavePins, antislaveShown,
+  antislaveSignedOut, antislaveTap } from './in-site/feed.js';
 
 // Antislave, as the rest of the page sees it (the same shape as kick/site.js, which says more). Its channel ids are
 // "as:name" (www.antislave.com/<name>, the name in lower case; the site shows it in its own capitals, CashMeow style).
@@ -53,11 +54,13 @@ const antislave = new Site({   // (what each slot is for, and its default: sites
   deleteMods: false,
   spamAlerts: true,      // spam alerts read its chat
   isHost: (ch, name) => !!name && String(name).replace(/^@/, '').toLowerCase() === handleOf(ch),
-  flagged: false,
+  flagged: true,         // Settings › Flagged: messages its AutoMod holds for the channel's moderators (alerts/flagged.js)
   feedReaders: true,     // the alerts, chat over the stream and counts read its chat's connection (chat/chat-feed.js)
   emoteLists: false,
   pageCommands: false,
-  held: null,
+  // its AutoMod's holds (its automod_pending, asked by the tap), allowed or denied by its own request (inSite's
+  // heldDecide); one allowed comes into its chat as a new line
+  held: { by: 'AutoMod', expires: false, yours: false, reposts: true, allow: 'Allow', deny: 'Deny', denied: 'denied' },
   pasteHints: ['<code>antislave.com/nightowl</code> or <code>as:nightowl</code>: an Antislave channel'],
   following: false,
   roundsFollowers: false,
@@ -71,7 +74,7 @@ const antislave = new Site({   // (what each slot is for, and its default: sites
   inSite: {
     tap: antislaveTap, pins: antislavePins, shown: antislaveShown, badges: null, modes: null,   // (its badges are ALL's own: no pictures to ask for)
     icons: null, look: null, room: null, hypeTrain: null, channels: null, commands: null,
-    reply: null, replyAt: null, replyPress: null, heldCard: null, signedOut: antislaveSignedOut, modAction: antislaveModAction,
+    reply: null, replyAt: null, replyPress: null, heldCard: null, heldDecide: antislaveHeldDecide, signedOut: antislaveSignedOut, modAction: antislaveModAction,
     // its emotes in its chat's lines: Kick's, 7TV's and its own pictures
     emote: { look: ['#e8112d', '#ffffff', 'Antislave emote'],
       find: (img, u) => (img.classList && (img.classList.contains('cht-emote') || /^(cdn\.7tv\.app|www\.antislave\.com|api\.antislave\.com)$/.test(u.hostname)) && img.closest && img.closest('.chat-scroll') ? { big: u.href } : null),

@@ -18,7 +18,7 @@ import { flash } from '../../shared/flash.js';
 import { icon } from '../../shared/icons.js';
 import { settings } from '../../shared/settings.js';
 import { store } from '../../shared/store.js';
-import { emotePics } from '../../sites/in-site.js';
+import { emotePics, inSiteOf } from '../../sites/in-site.js';
 import { PLATFORMS } from '../../sites/sites.js';
 import { openStreamer, tabChannels } from '../../windows/frames.js';
 
@@ -230,8 +230,9 @@ function noteRow(n, o = {}){
     where.textContent = chLabelP(n.channel);
     body.textContent = n.body || '';
     if (flaggedWaiting(n)){
-      act('✓ Allow', b => { b.disabled = true; flaggedAct(n, true); }, 'primary').title = `Let it through, with ${PLAT_NAME[n.site]}'s own button`;
-      act('✕ Deny', b => { b.disabled = true; flaggedAct(n, false); }, 'danger').title = `Don't let it through, with ${PLAT_NAME[n.site]}'s own button`;
+      const how = inSiteOf(n.site).heldDecide ? ` on ${PLAT_NAME[n.site]}` : `, with ${PLAT_NAME[n.site]}'s own button`;   // (by its own request, or its button)
+      act('✓ Allow', b => { b.disabled = true; flaggedAct(n, true); }, 'primary').title = `Let it through${how}`;
+      act('✕ Deny', b => { b.disabled = true; flaggedAct(n, false); }, 'danger').title = `Don't let it through${how}`;
     } else if (n.what === 'held'){
       const done = { allowed: 'Allowed', denied: deniedWord(n.site), expired: 'Expired · not posted' }[n.done];
       acts.append(element('span', 'nc-note', done ? done + (n.by && n.done !== 'expired' ? ` by ${n.by}` : '') : 'Handled'));

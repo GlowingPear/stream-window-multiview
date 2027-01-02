@@ -102,3 +102,19 @@ test('its kinds of events: the ones ALL reads, the ones it leaves out, Kick\'s o
   assert.equal(ignoredMore('something_new'), '');
   assert.deepEqual(feedParse.parseFeed({ s: 'antislave', raw: [{ t: 'message', r: row() }, { t: 'nonsense' }] }).map(m => m.id), ['8897673']);
 });
+
+test('its AutoMod\'s holds: a held card by its own id (held-<id>), with the reason its moderators\' view gives; one gone from the list: handled', async () => {
+  const { parse } = await load();
+  const hold = { id: 41, author: 'PipTheOwl', author_avatar: null, content: 'rude words [emote:clappi]', reason: 'harassment', score: 0.93, created_at: '2027-01-01T20:00:00+00:00' };
+  const h = parse({ t: 'held_item', r: hold });
+  assert.deepEqual([h.site, h.kind, h.id, h.status, h.why, h.by, h.t], ['antislave', 'held', 'held-41', 'PENDING', 'Harassment', '', Date.parse(hold.created_at)]);
+  assert.deepEqual([h.msg.id, h.msg.sender, h.msg.login, h.msg.parts, 'relay' in h.msg], ['held-41', 'PipTheOwl', 'pipthewol'.replace('wol', 'owl'), [{ text: 'rude words clappi' }], false]);
+  assert.equal(parse({ t: 'held_item', r: { ...hold, reason: 'held' } }).why, '', 'held for no reason it names');
+  assert.equal(parse({ t: 'held_item', r: { ...hold, reason: 'spam-links' } }).why, 'spam-links', 'a reason it adds later: as it says it');
+  assert.equal(parse({ t: 'held_item', r: { ...hold, reason: null } }).why, '');
+  for (const r of [{ ...hold, id: null }, { ...hold, author: '' }, null]) assert.equal(parse({ t: 'held_item', r }), null);
+  const gone = parse({ t: 'held_gone', id: '41' });
+  assert.deepEqual([gone.kind, gone.id, gone.status, gone.msg], ['held', 'held-41', 'HANDLED', null]);
+  assert.equal(parse({ t: 'held_gone', id: '' }), null);
+  assert.equal(parse({ t: 'held_gone' }), null);
+});

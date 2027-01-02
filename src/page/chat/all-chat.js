@@ -1204,8 +1204,10 @@ const inTime = work => new Promise(done => { const t = setTimeout(() => done('no
 const drawn = m => Promise.race([askIn(m.view, 'new Promise(r => requestAnimationFrame(() => r(1)))').catch(() => 0), new Promise(r => setTimeout(r, 1000))]);
 const sender = {
   mod: (m, action, id) => askIn(m.view, `(${modAgent})(${JSON.stringify(action)}, ${JSON.stringify(id)})`),
-  // allow or deny a held message (in-site/mod.js heldAgent): 'done', 'no-line' or 'no-button'
-  held: (m, action, id) => askIn(m.view, inSiteCall(heldAgent, action, id, inSiteOf(platOf(m.channel)).heldCard)),
+  // allow or deny a held message: by its chat page's own request where the site has one (its inSite.heldDecide: 'done',
+  // 'gone' or 'failed'), else the site's button on its card (in-site/mod.js heldAgent: 'done', 'no-line' or 'no-button')
+  held: (m, action, id) => { const own = inSiteOf(platOf(m.channel)).heldDecide;
+    return askIn(m.view, own ? inSiteCall(own, action, id) : inSiteCall(heldAgent, action, id, inSiteOf(platOf(m.channel)).heldCard)); },
   send: (m, text) => askIn(m.view, inSiteCall(sendAgent, sendSpec(platOf(m.channel)), text)),
   // a site's own request (its modRequest) from the chat's page, with its login: { ok, status, message, data } (kickApi)
   request: (m, { url, method, body }) => askKick(m, url, method, body),
@@ -1814,6 +1816,7 @@ function heldNews(f, view, m, ch){
   }
   if (was){
     if (m.status === 'ALLOWED') heldAllowed(was, m.by);
+    else if (m.status === 'HANDLED' && was.status === 'PENDING') heldGone(was, 'handled', m.by);   // (gone from the site's list: how, it doesn't say)
     else if (m.status !== 'PENDING' && was.status === 'PENDING') heldEnd(was, m.status, m.by);
     return;
   }
@@ -1825,8 +1828,10 @@ function heldNews(f, view, m, ch){
   if (view){ addLine(view, h); renderHeld(view); }
   if ((PLATFORMS[h.site].held || {}).expires) setTimeout(() => { if (h.kind === 'held' && h.status === 'PENDING') heldEnd(h, 'EXPIRED', ''); }, heldWait.ms);
 }
-// Let through: its line becomes the message (msg: the message as its chat brought it), marked allowed
+// Let through: its line becomes the message (msg: the message as its chat brought it), marked allowed. On a site whose
+// let-through message comes again as a new one (its held.reposts), its card goes instead: that message is its line
 function heldAllowed(h, by, msg){
+  if ((PLATFORMS[h.site].held || {}).reposts && !msg) return heldGone(h, 'allowed', h.byYou || isMe(h.site, by) ? 'you' : by || '');
   const f = feedOf(ownerOf(h.ch)), k = h.site + ':' + h.id;
   const you = h.byYou || isMe(h.site, by), m = { ...h.msg, ...(msg || {}), ch: h.ch, allowed: { by: you ? '' : by || '', byYou: you } };
   if (h.flags) m.flags = h.flags;
@@ -1843,6 +1848,17 @@ function heldEnd(h, status, by){
   if (isMe(h.site, by)) h.byYou = true; else if (by && !h.byYou) h.by = by;
   heldDrawn(h, h);
 }
+// Handled, its card gone (let through on a site that posts it again, or gone from the site's list without saying how):
+// Settings › Flagged's note says so
+function heldGone(h, how, by){
+  const f = feedOf(ownerOf(h.ch)), k = h.site + ':' + h.id;
+  h.kind = 'gone';
+  const i = f.msgs.indexOf(h); if (i >= 0) f.msgs.splice(i, 1);
+  f.byId.delete(k);
+  heldHandled(k, how, by || '');
+  document.querySelectorAll(`.all-list [data-key="${CSS.escape(k)}"]`).forEach(el => el.remove());
+  const view = viewFor(ownerOf(h.ch)); if (view) renderHeld(view);
+}
 function heldDrawn(h, m){
   heldHandled(h.site + ':' + h.id, h.kind !== 'held' ? 'allowed' : h.status === 'EXPIRED' ? 'expired' : 'denied', h.byYou ? 'you' : h.by || '');   // (Settings › Flagged's note)
   document.querySelectorAll(`.all-list [data-key="${CSS.escape(h.site + ':' + h.id)}"]`).forEach(el => { const n = lineEl(m); if (n) el.replaceWith(n); else el.remove(); });
@@ -1856,7 +1872,7 @@ function heldEl(h){
       element('span', { class: 'al-held-end', title: heldByOf(h.site) ? `${heldWho(h.site)} held it, and it wasn't posted` : `${heldWho(h.site)} held it for review, and it wasn't shown` },
         h.status === 'EXPIRED' ? '✕ expired · not posted' : `✕ ${PLATFORMS[h.site].held.denied}${resolvedBy(h)}`)));
   const act = allow => element('button', { type: 'button', class: 'al-held-b ' + (allow ? 'ok' : 'no'), disabled: !!h.busy, dataset: { cmd: allow ? 'all.heldAllow' : 'all.heldDeny' },
-    title: `${PLATFORMS[h.site].held[allow ? 'allow' : 'deny']} it, with ${site}'s own button`, onclick: () => heldAct(h, allow) }, allow ? '✓ Allow' : '✕ Deny');
+    title: `${PLATFORMS[h.site].held[allow ? 'allow' : 'deny']} it` + (inSiteOf(h.site).heldDecide ? ` on ${site}` : `, with ${site}'s own button`), onclick: () => heldAct(h, allow) }, allow ? '✓ Allow' : '✕ Deny');
   return element('div', { class: 'al-held', dataset: { key }, role: 'group', 'aria-label': `${heldByOf(h.site) ? heldByOf(h.site) + ' held' : 'Held for review'}: ${m.sender}`, oncontextmenu: e => e.preventDefault() },
     element('div', 'al-held-h', element('i', { class: 'al-held-ic', html: SHIELD }), siteBadge(h.site, { title: site }, siteNum(h.ch)),
       element('b', { title: h.note || '' }, heldByOf(h.site) ? heldByOf(h.site) + ' held this' : 'Held for review'), h.why && element('span', 'al-held-why', h.why)),
@@ -1871,12 +1887,13 @@ async function heldAct(h, allow){
   let r; try { r = await sender.held(c, allow ? 'allow' : 'deny', h.id); } catch { r = 'failed'; }
   h.busy = false;
   if (h.kind !== 'held' || h.status !== 'PENDING') return r;   // (handled meanwhile)
+  if (r === 'gone'){ heldGone(h, 'handled', ''); flash(heldFailed(site, r)); return r; }   // (another moderator got there first)
   if (r !== 'done'){ redrawLine(h); flash(heldFailed(site, r)); return r; }
   h.byYou = true;
   if (allow) heldAllowed(h, ''); else heldEnd(h, 'DENIED', '');
   return r;
 }
-const heldFailed = (site, r) => r === 'no-line' ? `That message has gone from ${site}'s chat` : r === 'no-button' ? `${site} doesn't offer that there: try from its own tab` : `${site} didn't take it: try from its own tab`;
+const heldFailed = (site, r) => r === 'no-line' ? `That message has gone from ${site}'s chat` : r === 'gone' ? `Another moderator has handled that message on ${site}` : r === 'no-button' ? `${site} doesn't offer that there: try from its own tab` : `${site} didn't take it: try from its own tab`;
 // Allow or Deny a held message from outside ALL (Settings › Flagged's note under the bell): ALL's card when it has one,
 // else the site's own button in that chat -> 'done', or why not (said)
 async function pressHeld(ch, id, allow){
