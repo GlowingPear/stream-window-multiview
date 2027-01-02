@@ -113,3 +113,22 @@ test('a linked streamer\'s tabs: their main channel first, then the sites in you
   await page.keyboard.press('Alt+ArrowUp');
   assert.deepEqual(await tabs(), ['quietkoala', 'tw:quietkoala', 'yt:@quietkoala']);
 });
+
+test('a linked streamer in the Channels list: their sites\' badges in your order, the main one too (first only in their window\'s tabs)', async t => {
+  const ACC = ['ve:quietkoala', 'bm:quietkoala', 'quietkoala', 'tw:quietkoala'];
+  const page = await openApp(t, { init: seed({ intro: JSON.stringify({ done: true, tips: true }), linkedTip: '1', linkedOn: '1', saved: JSON.stringify(ACC),
+    sitesOn: JSON.stringify({ velora: true, beam: true }), streamers: JSON.stringify([{ id: 's1', name: '', main: 've:quietkoala', accounts: ACC }]) }) });
+  const now = Date.now();
+  await page.evaluate(l => window.smvNotes.liveStatus(l), Object.fromEntries(ACC.map(c => [c, { live: true, viewers: 10, title: 'x', checked: now }])));
+  await page.click('#savedBtn');
+  const badges = sel => page.$$eval(sel, l => l.map(b => b.getAttribute('aria-label')));
+  assert.deepEqual(await badges('#savedList .sv-multi .sv-sites .pi'), ['Kick', 'Twitch', 'Velora', 'Beam'], 'in the app\'s own order, though Velora is their main');
+  assert.deepEqual((await badges('#savedList .sv-multi .sv-pv .pi')), ['Kick', 'Twitch', 'Velora', 'Beam'], 'each live site\'s viewers, the same');
+  await page.evaluate(() => window.setSitesOrder(['beam', 'twitch']));
+  assert.deepEqual(await badges('#savedList .sv-multi .sv-sites .pi'), ['Beam', 'Twitch', 'Kick', 'Velora'], 'and in yours');
+  // their window: the main one's tab first
+  await page.click('#savedBtn');
+  await page.evaluate(() => window.frames_.openStreamer('ve:quietkoala', 'chat'));
+  await page.waitForSelector('#stage .win.chat:not(.tab-hidden) .ptab[data-ch]');
+  assert.deepEqual(await page.$$eval('#stage .win.chat:not(.tab-hidden) .ptab[data-ch]', bs => bs.map(b => b.dataset.ch)), ['ve:quietkoala', 'bm:quietkoala', 'tw:quietkoala', 'quietkoala']);
+});
