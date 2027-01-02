@@ -2,7 +2,13 @@
 
 Stream Multiview is in beta, so versions start with 0. Every update raises the last number (0.2.9 → 0.2.10 → 0.2.11 …). The middle number only goes up for a big milestone (0.2 → 0.3). Version 1.0 will be the first finished release.
 
-## 0.4.58 (current)
+## 0.4.59 (current)
+- Add Velora, Antislave and Beam, and switch any site on or off (Settings › Sites)
+- Velora, Antislave and Beam: logins close by themselves, Beam's own viewers and chat, Velora's badges as its chat shows them
+- Approve or reject Beam's and Antislave's held messages from ALL and the bell
+- Put the sites in your order (Settings › Sites), Rumble starts off, and tidier site buttons in Channels
+
+## 0.4.58
 - ALL: Twitch's animated messages shimmer, and gift drops, pay-it-forward and emote chests get their own words
 - ALL: says when Kick's moderation removes a message of yours
 
