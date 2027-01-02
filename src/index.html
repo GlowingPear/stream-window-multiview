@@ -429,7 +429,8 @@
       </section>
       <section class="st-pane" data-s="sites" hidden>
         <h4>Sites</h4><p class="st-sub">The sites the app shows. A site that's off is gone from the app: its channels, chats, logins and settings. Its saved channels stay saved for when you turn it back on.</p>
-        <div class="sites-list" id="sitesList"></div>
+        <div class="st-row sites-head"><span class="st-t">In this order everywhere<small>Drag a site by its grip, or press Alt+↑ / Alt+↓ on its switch</small></span><button class="btn" id="sitesReset" title="Back to the app's own order">Reset order</button></div>
+        <div class="sites-list" id="sitesList" role="list" aria-label="Sites"></div>
       </section>
       <section class="st-pane" data-s="accounts" hidden>
         <h4>Accounts</h4><p class="st-sub">Each platform's chats use its login.</p>

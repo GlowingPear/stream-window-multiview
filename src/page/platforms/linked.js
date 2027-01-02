@@ -1,7 +1,7 @@
 import { wins } from '../core.js';
 import { saved, sendWatch, svProf } from '../panels/channels/channels.js';
 import { follows } from '../panels/channels/follow-suggestions.js';
-import { PLAT_NAME, chLabel, chNames, chOn, isVideo, parseInput, platOf, platform, siteBadge } from './platforms.js';
+import { PLAT_NAME, chLabel, chNames, chOn, isVideo, parseInput, platOf, platform, siteBadge, siteOrder } from './platforms.js';
 import { element } from '../shared/element.js';
 import { settings } from '../shared/settings.js';
 import { store } from '../shared/store.js';
@@ -42,8 +42,8 @@ function all(){
   }
   return streamers;
 }
-const siteRank = ch => SmvSites.IDS.indexOf(platOf(ch));
-// A streamer's accounts: the main one first, then Kick, Twitch, YouTube; not the ones on a site that's switched off
+const siteRank = ch => siteOrder().indexOf(platOf(ch));   // (your order: Settings › Sites)
+// A streamer's accounts: the main one first, then by site, in your order (Settings › Sites); not the ones on a site that's switched off
 // (Settings › Sites), unless they all are
 const ordered = s => { const on = s.accounts.filter(chOn);
   return [...(on.length ? on : s.accounts)].sort((a, b) => (b === s.main) - (a === s.main) || siteRank(a) - siteRank(b)); };

@@ -62,7 +62,7 @@ function init(){
         row.classList.toggle('on', !!v && !lost);
         row.classList.toggle('lost', lost);
       });
-      if (window.kmv.accountsState) window.kmv.accountsState({ ...acct, off: allSites().filter(p => !siteOn(p.id)).map(p => p.id) });    // the menu bar's Account menu follows (without the sites that are off)
+      if (window.kmv.accountsState) window.kmv.accountsState({ ...acct, off: allSites().filter(p => !siteOn(p.id)).map(p => p.id), order: allSites().map(p => p.id) });    // the menu bar's Account menu follows (in your order, without the sites that are off)
       applyLink();                                                            // a linked Pear Drops on another Kick account isn't in the way
       if (!wins.length) esRefresh();                                         // the welcome screen's logins
     };

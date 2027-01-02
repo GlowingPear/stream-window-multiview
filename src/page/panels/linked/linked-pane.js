@@ -63,7 +63,7 @@ function init(){
   $('#linkedOnSet').addEventListener('change', e => setOn(e.target.checked));
   pane.querySelectorAll('[data-lo]').forEach(c => c.addEventListener('change', () => setOpt(c.dataset.lo, c.type === 'checkbox' ? c.checked : c.value)));
   $('#laAdd').onclick = () => openLinkCard(null);
-  store.watch(['streamers', 'saved', 'names', 'live', 'autoOpen', 'tabs'], () => renderLinkedPane());
+  store.watch(['streamers', 'saved', 'names', 'live', 'autoOpen', 'tabs', 'sites'], () => renderLinkedPane());
   renderLinkedPane();
 }
 

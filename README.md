@@ -12,7 +12,7 @@ A desktop app for watching **Kick, Twitch, YouTube and Rumble** streams and chat
 
 **Watch everything at once**
 - Kick, Twitch, YouTube and Rumble streams and chats, plus regular YouTube videos
-- Velora, Antislave and Beam too, once you turn them on in **Settings › Sites** (where every site can be turned off)
+- Velora, Antislave and Beam too, once you turn them on in **Settings › Sites** (where every site can be turned off, and the sites put in the order you want them everywhere)
 - Drag, resize and snap windows anywhere, or let a layout arrange them
 - Layouts: **Focus view**, **Game focus**, **Columns**, **Chat Stage**, **Chat Rail**, **Chat focus**, **Auto** and **Tile**
 - Save your own named layouts and switch between them from a dropdown

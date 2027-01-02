@@ -2146,7 +2146,7 @@ function init(){
   store.watch(['shoutouts'], () => redrawAll());   // (Settings › Shoutouts, or someone shouted out: the buttons and ✓ SO tags)   // (names: their site's colours for a light or dark theme)
   store.watch(['bots', 'streamers'], () => botsChanged());
   store.watch(['chatZoom'], () => wins.forEach(w => { if (w.allView) fitSize(w.allView); }));
-  store.watch(['allHealth'], () => wins.forEach(w => { if (w.allView) renderTop(w.allView, w); }));
+  store.watch(['allHealth', 'sites'], () => wins.forEach(w => { if (w.allView) renderTop(w.allView, w); }));   // (sites: its switches in your order)
   // What ALL shows, changed in the other window
   settings.onChange(['allBots', 'allEvents', 'allHype', 'allHidden'], () => { readFilters(); redrawAll(); });
   settings.onChange(['allOpen'], () => { syncAll(); wins.forEach(renderSiteTabs); store.changed('tabs'); });
